@@ -7,3 +7,12 @@ Run .\build.ps1 -Dest dist\RemainThankful to recompile after a full build.
 The optional --test argument exercises the player with an isolated muted
 browser profile and saves test.log and settings screenshots in the working
 directory. Run from a writable test directory. No Discord activity is posted.
+
+Publishing automatic updates
+Run .\SignUpdate.ps1 after .\installer.ps1 on the original publishing Windows account.
+Upload both RemainThankful-Setup-x64.exe and its .sig file on the same GitHub
+release with tag vMAJOR.MINOR.PATCH-preview. Never publish a private key.
+UpdateKey.xml contains only the public verification key. The non-exportable
+private key is held in the Windows user RSA key container RemainThankfulDesktop.Release.1.
+Losing the key requires a manual upgrade to a build with a new public key.
+Forks must change the repository URLs and initialize their own key before building.

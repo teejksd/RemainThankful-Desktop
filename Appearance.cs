@@ -36,7 +36,7 @@ partial class Desktop {
         var hex=new TextBox[8];var chips=new Button[8];
         bool loading=true;
         var note=new Label{Left=16,Top=278,Width=438,Height=40,Text="Select a swatch or enter #RRGGBB. Save to keep your theme."};
-        page.Controls.Add(note);
+        var layout=Pick(page,"Layout theme",278,Math.Max(0,Math.Min(3,options.Layout)),"Original layout","Lounge · top rooms","Console · left chat","Journal · stacked");
         Action preview=delegate{
             if(loading)return;
             bool valid=true;
@@ -69,6 +69,7 @@ partial class Desktop {
             loading=true;for(int i=0;i<8;i++)hex[i].Text=presets[preset.SelectedIndex-1][i];
             loading=false;preview();
         };
+        layout.SelectedIndexChanged+=delegate{options.Layout=layout.SelectedIndex;int[] map={0,1,2,4};if(options.Layout>0)preset.SelectedIndex=map[options.Layout];preview();};
         tint.Enabled=theme.SelectedIndex!=3;
         theme.SelectedIndexChanged+=delegate{
             tint.Enabled=theme.SelectedIndex!=3;
@@ -99,6 +100,7 @@ partial class Desktop {
         options.Theme=3;options.Colors=(string[])presets[2].Clone();options.Colors[5]="#30204F";
         options=serializer.Deserialize<Options>(serializer.Serialize(options));ApplyOptions();
         await Task.Delay(350);
+        foreach(int n in new[]{1,2,3,0}){options.Layout=n;ApplyOptions();await Task.Delay(200);Log("Layout "+n+" "+await c.ExecuteScriptAsync("JSON.stringify([getComputedStyle(document.querySelector('#room')).gridTemplateAreas,...['#rooms','.talkslot','.stage'].map(q=>document.querySelector(q).offsetWidth),document.documentElement.scrollWidth,innerWidth])"));}
         Log("CUSTOM "+await c.ExecuteScriptAsync("JSON.stringify(['body','#bar','#talk .chat','.roombox','#player .controls'].map(q=>document.querySelector(q)?getComputedStyle(document.querySelector(q)).backgroundColor:null))"));
 
         await c.ExecuteScriptAsync("window.rtCompact(true)");await Task.Delay(600);

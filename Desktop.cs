@@ -6,8 +6,8 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.10.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.10.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
@@ -58,7 +58,7 @@ partial class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful   ·   Preview 8";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 10";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
         ClientSize=new Size(1280,800);MinimumSize=new Size(930,530);
         StartPosition=FormStartPosition.CenterScreen;
@@ -77,7 +77,7 @@ partial class Desktop : Form {
         var timer=new Timer{Interval=500};
         timer.Tick+=delegate{discord.Text="Discord  ·  "+(rpc==null?"Off":rpc.Status);discord.ForeColor=rpc==null?Color.LightGray:Accent;};
         timer.Start();
-        FormClosed+=delegate{Cleanup();timer.Stop();if(rpc!=null)rpc.Dispose();};
+        FormClosed+=(s,e)=>{regularExit=e.CloseReason==CloseReason.UserClosing;Cleanup();timer.Stop();if(rpc!=null)rpc.Dispose();};
         Shown+=delegate{StartWriting();};Shown+=Init;
     }
     void ToggleDiscord(object sender,EventArgs e){
@@ -124,7 +124,7 @@ partial class Desktop : Form {
             bool reloaded=false;
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful   ·   Preview 8";
+                Text="Remain Thankful   ·   Preview 10";
                 await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);
@@ -147,5 +147,5 @@ partial class Desktop : Form {
     }
     void Log(string msg){File.AppendAllText("test.log",msg+Environment.NewLine);}
     [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetProcessDPIAware();
-    [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Desktop(args.Length==1&&args[0]=="--test"));}
+    [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();var app=new Desktop(args.Length==1&&args[0]=="--test");Application.Run(app);app.InstallPending();}
 }

@@ -4,13 +4,15 @@ Use RemainThankful on desktop.
 
 <img src="icon.png" width="100" alt="Remain Thankful">
 
-**[Download Preview 8 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.8.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
+**[Download Preview 10 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.10.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
 
-Choose the installer for Start menu integration, or extract the entire portable ZIP and open **RemainThankful.exe**. Close previous versions first. Both builds are unsigned.
+Choose the installer for Start menu integration, or extract the entire portable ZIP and open **RemainThankful.exe**. Close previous versions first. Windows Authenticode signing is not included. The built-in updater checks a separate publisher signature.
+
+**Upgrading from Preview 8 or earlier?** Install Preview 10 manually once. It fixes the GitHub TLS connection used by the updater.
 
 ![Handwritten logo reveal](Logo-startup.gif)
 
-![Preview 8 toolbar](Toolbar.png)
+![Preview 10 toolbar](Toolbar.png)
 
 ## Watch and listen
 
@@ -33,7 +35,7 @@ Choose the installer for Start menu integration, or extract the entire portable 
 
 ## Make it yours
 
-Open **Settings → Themes**. Pick Harbor, OLED black, Orchid, Parchment or Cobalt as a starting point. Click a swatch or enter a six-digit hex color to customize the page, panels, text, accent, title bar, chat, buttons and secondary text. Preview your changes directly on the website inside the app. Save keeps your palette and Cancel restores your previous colors. To return to the original site, select **Settings → Player → Follow website**.
+Open **Settings → Themes**. Choose Lounge for a horizontal room strip, Console for left-side chat, or Journal for chat below the player. Layouts adapt to desktop windows wider than 980 CSS pixels. Pick Harbor, OLED black, Orchid, Parchment or Cobalt as a starting point. Click a swatch or enter a six-digit hex color to customize the page, panels, text, accent, title bar, chat, buttons and secondary text. Preview your changes directly on the website inside the app. Save keeps your palette and Cancel restores your previous colors. To return to the original site, select **Settings → Player → Follow website**.
 
 Click the startup animation to skip it, or turn it off in **Settings → Player**.
 
@@ -44,7 +46,7 @@ Click the startup animation to skip it, or turn it off in **Settings → Player*
 - Enable **Discord** to share the current channel, time in the room and a Watch Now button. Performer names and available profile pictures are optional. Privacy mode hides names and pictures and links to the homepage.
 - Add comma-separated performer names in **Settings → Discord & alerts**. Windows alerts depend on the live room list and only work while the app is running.
 - Enable optional global shortcuts for mute (Ctrl+Alt+M), mini player (Ctrl+Alt+P) and restore (Ctrl+Alt+R).
-- Installed copies check GitHub at launch and automatically download newer installers by default. Portable copies keep their opt-in settings. Change either option in **Settings → Windows**. The app verifies the SHA-256 digest and asks before running setup.
+- Installed copies check GitHub at launch and automatically download newer installers by default. Portable copies keep their opt-in settings. Change either option in **Settings → Windows**. The app verifies the SHA-256 digest and publisher signature. Installed copies apply updates when you close the player or choose Exit from the tray. You can turn that off under Settings → Windows.
 
 ![Discord privacy and notifications](DiscordSettings.png)
 

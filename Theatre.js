@@ -71,7 +71,7 @@
  addEventListener('resize',layout);
  /*PLAYER*/
  window.rtOptions=o=>{
-    paintSite(o.Colors);
+    paintSite(o.Colors);applyLayout(o.Colors?o.Layout:0);
     opts=o;adjust(o.Width,o.Height);
     document.body.classList.toggle('rtDim',o.Dim);
     document.body.style.setProperty('--rtColor',o.Color);

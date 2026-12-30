@@ -1,10 +1,10 @@
-Remain Thankful Desktop | Windows x64 | Preview 8
+Remain Thankful Desktop | Windows x64 | Preview 10
 
 Close older copies first. Run the per-user installer or extract the full portable
 ZIP and open RemainThankful.exe. Keep the DLLs beside the portable app.
 Requires Windows 10 or 11, .NET Framework 4.8, internet and Microsoft Edge
 WebView2 Runtime (https://developer.microsoft.com/microsoft-edge/webview2/).
-The installer and player are unsigned.
+Windows Authenticode signing is not included.
 
 Ctrl+Shift+P  Open the compact audio player. Return or Esc restores the full view.
 Ctrl+T  Theatre with resizable chat. Drag the divider or use arrow keys on it.
@@ -22,6 +22,7 @@ reflect cards seen in the current room. Close Thanks to clear them.
 Audio only uses the website's sound-only quality setting. Choose Video to restore
 the previous picture quality. Media keys depend on the site's playback support.
 
+Settings > Themes offers Lounge, Console and Journal layouts above 980px.
 Settings > Themes lets you pick a palette and edit eight colors on the site
 and desktop player. Click a swatch or type #RRGGBB. Save keeps the changes.
 Click the logo animation to skip it or turn it off under Settings > Player.
@@ -42,8 +43,10 @@ application ID and the local Discord client. It does not send chat to Discord.
 Installed copies check GitHub Releases at launch and automatically download new
 installers, including previews. Portable copies default to manual updates.
 Settings > Windows remembers your choices separately for each type of copy.
-The installer always requires approval. The app compares the installer against the release's SHA-256 digest.
-Choose whether to launch setup or open the installer folder.
+Installed copies verify the publisher signature and SHA-256 digest, then apply
+the update when you close the player or choose Exit from the tray. Minimizing
+does not count as exiting. Start the app again after setup finishes. To opt out,
+turn off Install verified updates when I exit under Settings > Windows.
 
 This unofficial player loads https://remainthankful.com/ and follows the site's
 account and age checks. See https://remainthankful.com/terms for site rules.

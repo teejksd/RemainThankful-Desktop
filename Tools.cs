@@ -15,9 +15,9 @@ partial class Desktop {
     public class Options {
         public bool Dim, Resume, Tray, Updates, Hotkeys, Private, Artist, Photo, Download;
         // The original Updates and Download fields retain the portable preferences.
-        public bool Intro=true;
+        public bool Intro=true;public int Layout;
         public string[] Colors=(string[])presets[0].Clone();
-        public bool InstalledUpdates=true, InstalledDownload=true;
+        public bool InstalledUpdates=true, InstalledDownload=true, InstallOnExit=true;
         public int Width=28, Height=45, FontSize=13, Theme, Tint;
         public string Last="/", Favorites="", Color="#1F7FBF";
     }
@@ -67,7 +67,7 @@ partial class Desktop {
     void ApplyOptions(){
         ApplyChrome();options.Color=ColorTranslator.ToHtml(Accent);
         if(theatre!=null)theatre.ForeColor=wide?Accent:Color.White;
-        Script("window.rtOptions?.("+serializer.Serialize(new {options.Width,options.Height,options.Dim,options.Theme,Colors=Custom,options.FontSize,options.Color,Photo=options.Photo && options.Artist && !options.Private && (rpc!=null || testing),Favorites=!String.IsNullOrWhiteSpace(options.Favorites)})+")");
+        Script("window.rtOptions?.("+serializer.Serialize(new {options.Width,options.Height,options.Dim,options.Theme,Colors=Custom,options.Layout,options.FontSize,options.Color,Photo=options.Photo && options.Artist && !options.Private && (rpc!=null || testing),Favorites=!String.IsNullOrWhiteSpace(options.Favorites)})+")");
         UpdateActivity();
     }
     bool installed;
@@ -107,7 +107,7 @@ partial class Desktop {
         menu.Items.Add("Mute / unmute",null,delegate{Mute();});
         menu.Items.Add("Settings",null,delegate{Restore();Preferences();});
         menu.Items.Add("Exit",null,delegate{Close();});
-        tray.Text="Remain Thankful · Preview 8";tray.Icon=Icon;tray.ContextMenuStrip=menu;
+        tray.Text="Remain Thankful · Preview 10";tray.Icon=Icon;tray.ContextMenuStrip=menu;
         tray.DoubleClick+=delegate{Restore();};tray.BalloonTipClicked+=delegate{Restore();};
         Shown+=delegate{tray.Visible=!testing;KeysOn();};
         Resize+=delegate{if(options.Tray && WindowState==FormWindowState.Minimized && tray.Visible)Hide();};
@@ -178,7 +178,7 @@ partial class Desktop {
         string state=options.Private?"Listening to music":channel.Length>0?"Watching "+channel:live?"Watching live music":wide?"Theatre mode":"Browsing";
         string detail=!options.Private && options.Artist && performer!=""?"Live · "+performer:"Remain Thankful";
         string url=options.Private || !Valid(path)?Home:new Uri(new Uri(Home),path).AbsoluteUri;
-        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 8";
+        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 10";
         if(testing)Log(state+" "+detail+" "+url);
         string image=options.Artist && options.Photo && !options.Private?portrait:"";
         if(rpc!=null)rpc.Set(state,url,detail,since,image);
@@ -218,11 +218,11 @@ partial class Desktop {
         combo.Items.AddRange(items);combo.SelectedIndex=index;page.Controls.Add(combo);return combo;
     }
     void Preferences(){
-        using(var dialog=new Form{Text="Settings  ·  Preview 8",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
+        using(var dialog=new Form{Text="Settings  ·  Preview 10",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
             var tabs=new TabControl{Left=12,Top=12,Width=476,Height=350};
             dialog.Controls.Add(tabs);
             var watch=new TabPage("Player");var social=new TabPage("Discord & alerts");var system=new TabPage("Windows");
-            var custom=new TabPage("Themes");int prev=options.Theme;string[] prevColors=options.Colors;
+            var custom=new TabPage("Themes");int priorLayout=options.Layout;int prev=options.Theme;string[] prevColors=options.Colors;
             tabs.TabPages.AddRange(new[]{watch,social,system,custom});
             foreach(TabPage p in tabs.TabPages)p.BackColor=Color.White;
             var theme=Pick(watch,"Website theme",18,options.Theme,"Follow website","Light","Dark","Custom · see Themes");
@@ -248,13 +248,17 @@ partial class Desktop {
             var updates=Check(system,"Check GitHub for newer previews on launch",82,AutoCheck);
             var download=Check(system,"Download verified installers when available",113,installed?options.InstalledDownload:options.Download);
             download.Enabled=updates.Checked;updates.CheckedChanged+=delegate{download.Enabled=updates.Checked;};
-            var hotkeys=Check(system,"Enable global shortcuts",145,options.Hotkeys);
-            system.Controls.Add(new Label{Left=18,Top=177,Width=425,Height=45,Text="Ctrl+Alt+M   Mute     Ctrl+Alt+P   Mini player\nCtrl+Alt+R   Restore window",ForeColor=Color.DimGray});
-            var update=new Button{Left=18,Top=225,Width=186,Height=36,Text="Check for updates"};
+            var auto=Check(system,"Install verified updates when I exit",143,options.InstallOnExit && installed);
+            auto.Visible=installed;auto.Enabled=updates.Checked && download.Checked;
+            updates.CheckedChanged+=delegate{auto.Enabled=updates.Checked && download.Checked;};
+            download.CheckedChanged+=delegate{auto.Enabled=updates.Checked && download.Checked;};
+            var hotkeys=Check(system,"Enable global shortcuts",173,options.Hotkeys);
+            system.Controls.Add(new Label{Left=18,Top=201,Width=425,Height=43,Text="Ctrl+Alt+M   Mute     Ctrl+Alt+P   Mini player\nCtrl+Alt+R   Restore window",ForeColor=Color.DimGray});
+            var update=new Button{Left=18,Top=244,Width=186,Height=36,Text="Check for updates"};
             update.Click+=delegate{CheckUpdates(true);};system.Controls.Add(update);
-            var shortcut=new Button{Left=215,Top=225,Width=225,Height=36,Text="Create desktop shortcut"};
+            var shortcut=new Button{Left=215,Top=244,Width=225,Height=36,Text="Create desktop shortcut"};
             shortcut.Click+=delegate{try{Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"Remain Thankful.lnk"));shortcut.Text="Shortcut created";}catch(Exception e){MessageBox.Show(dialog,e.Message);}};system.Controls.Add(shortcut);
-            system.Controls.Add(new Label{Left=18,Top=271,Width=430,Height=46,ForeColor=Color.DimGray,Text=installed?"Installed copy · Setup asks before closing the player.":"Portable copy · Update settings apply to portable copies."});
+            system.Controls.Add(new Label{Left=18,Top=284,Width=430,Height=34,ForeColor=Color.DimGray,Text=updateStatus!=""?updateStatus:installed?"Minimizing to the tray keeps the app running.":"Portable copy · Updates require manual installation."});
             var save=new Button{Text="Save",Left=380,Top=374,Width=108,Height=35,DialogResult=DialogResult.OK};
             var cancel=new Button{Text="Cancel",Left=266,Top=374,Width=104,Height=35,DialogResult=DialogResult.Cancel};
             dialog.Controls.AddRange(new Control[]{save,cancel});dialog.AcceptButton=save;dialog.CancelButton=cancel;
@@ -266,17 +270,17 @@ partial class Desktop {
                         bitmap.Save("settings"+tabs.SelectedIndex+".png");
                     }
                 }
-                var editor=custom.Controls.OfType<ComboBox>().First();editor.SelectedIndex=3;
+                var editor=custom.Controls.OfType<ComboBox>().OrderBy(x=>x.Top).First();editor.SelectedIndex=3;
                 var chat=custom.Controls.OfType<TextBox>().First(v=>v.AccessibleName=="Chat hex");chat.Text="#30204F";
                 Log("Editor preview "+(options.Theme==3 && options.Colors[5]=="#30204F"));
                 dialog.DialogResult=DialogResult.Cancel;dialog.Close();
             };
-            if(dialog.ShowDialog(this)!=DialogResult.OK){options.Theme=prev;options.Colors=prevColors;ApplyOptions();return;}
+            if(dialog.ShowDialog(this)!=DialogResult.OK){options.Layout=priorLayout;options.Theme=prev;options.Colors=prevColors;ApplyOptions();return;}
             options.Intro=intro.Checked;
             options.Theme=theme.SelectedIndex;options.Tint=tint.SelectedIndex;options.FontSize=11+font.SelectedIndex;
             options.Dim=dim.Checked;options.Resume=resume.Checked;options.Last=options.Resume && Valid(path)?path:"/";
             options.Private=priv.Checked;options.Artist=artist.Checked;options.Photo=photo.Checked;options.Favorites=names.Text.Trim();
-            options.Tray=background.Checked;SaveUpdates(updates.Checked,download.Checked);options.Hotkeys=hotkeys.Checked;
+            options.Tray=background.Checked;SaveUpdates(updates.Checked,download.Checked);if(installed)options.InstallOnExit=auto.Checked;options.Hotkeys=hotkeys.Checked;
             try{if(startup.Checked)Shortcut(StartupFile);else if(File.Exists(StartupFile))File.Delete(StartupFile);}
             catch(Exception e){MessageBox.Show(this,e.Message);}
             Save();ApplyOptions();KeysOn();view.Focus();
@@ -287,50 +291,57 @@ partial class Desktop {
     async void CheckUpdates(bool manual){
         if(checking)return;checking=true;
         try{
+            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             using(var web=new WebClient()){
-                web.Headers["User-Agent"]="RemainThankfulDesktop/0.8.0";
-                string result=await web.DownloadStringTaskAsync(new Uri("https://api.github.com/repos/teejksd/RemainThankful-Desktop/releases"));
+                web.Headers["User-Agent"]="RemainThankfulDesktop/0.10.0";
+                string result=await web.DownloadStringTaskAsync(new Uri("https://api.github.com/repos/teejksd/RemainThankful-Desktop/releases?per_page=15"));
                 if(IsDisposed || (!manual && !AutoCheck))return;
                 var releases=serializer.Deserialize<Release[]>(result);
                 var tags=releases.Select(t=>t.tag_name).Where(t=>t!=null && Regex.IsMatch(t,@"^v\d{1,5}\.\d{1,5}\.\d{1,5}(-preview)?$")).OrderByDescending(t=>new Version(t.Substring(1).Split('-')[0]));
                 string tag=tags.FirstOrDefault();
                 if(tag==null)throw new InvalidDataException();
-                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,8,0)){
+                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,10,0)){
                     var assets=releases.First(t=>t.tag_name==tag).assets;
                     var setup=assets==null?null:assets.FirstOrDefault(a=>a.name=="RemainThankful-Setup-x64.exe");
-                    if(setup==null || setup.digest==null || setup.size<1 || setup.size>50000000){
+                    if(!assets.Any(a=>a.name=="RemainThankful-Setup-x64.exe.sig" && a.size==384) || setup==null || setup.digest==null || setup.size<1 || setup.size>50000000){
                         if(MessageBox.Show(this,"Version "+tag+" is available. Open GitHub?","Remain Thankful",MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(Releases+"/tag/"+tag);
                         return;
                     }
-                    if((manual || !AutoDownload) && MessageBox.Show(this,"Download "+tag+" from GitHub? You can install it after verification.","Remain Thankful",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                    if(!AutoDownload && MessageBox.Show(this,"Download "+tag+" from GitHub? You can install it after verification.","Remain Thankful",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                    var sig=await web.DownloadDataTaskAsync(new Uri(Releases+"/download/"+tag+"/"+setup.name+".sig"));
                     var bytes=await web.DownloadDataTaskAsync(new Uri(Releases+"/download/"+tag+"/"+setup.name));
-                    using(var sha=System.Security.Cryptography.SHA256.Create()){
-                        string hash="sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
-                        if(bytes.LongLength!=setup.size || hash!=setup.digest){MessageBox.Show("Update verification failed. No installer was saved.");return;}
-                    }
+                    if(IsDisposed || (!manual && !AutoCheck))return;
+                    if(bytes.LongLength!=setup.size || !Verified(tag,setup.digest,sig,bytes))throw new InvalidDataException("Update verification failed. No installer was saved.");
                     string dest=Path.Combine(Folder,"RemainThankful-Setup-"+tag+".exe");
                     File.WriteAllBytes(dest,bytes);
                     if(IsDisposed)return;
-                    if(MessageBox.Show(this,"The installer matches the published digest. Close the player and run the unsigned "+tag+" installer now? Choose No to show it in Explorer.","Update ready",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
+                    if(AutoInstall){
+                        pendingFile=dest;pendingSignature=sig;pendingDigest=setup.digest;pendingVersion=tag;
+                        updateStatus=tag+" will install when you exit.";
+                        if(manual)MessageBox.Show(this,updateStatus,"Update ready");
+                        else tray.ShowBalloonTip(5000,"Update ready",updateStatus,ToolTipIcon.Info);
+                        return;
+                    }
+                    if(MessageBox.Show(this,"The update signature is valid. Close the player and run the "+tag+" installer now? Choose No to show it in Explorer.","Update ready",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
                         Process.Start(new ProcessStartInfo(dest){UseShellExecute=true});BeginInvoke(new Action(Close));
                     }else Process.Start("explorer.exe","/select,\""+dest+"\"");
-                }else if(manual)MessageBox.Show(this,"No newer preview found.","Remain Thankful");
+                }else{updateStatus="You have the latest preview.";if(manual)MessageBox.Show(this,updateStatus,"Remain Thankful");}
             }
-        }catch(Exception){if(manual && !IsDisposed)MessageBox.Show(this,"Could not check GitHub. Please try again later.");}
+        }catch(Exception ex){updateStatus=Explain(ex);if(manual && !IsDisposed)MessageBox.Show(this,updateStatus,"Update check");}
         finally{checking=false;}
     }
     async System.Threading.Tasks.Task RunChecks(CoreWebView2 c){
         if(!available){Log("No player");return;}
         var originalOptions=options;bool originalInstall=installed;
         options=serializer.Deserialize<Options>("{\"Updates\":false,\"Download\":false}");
-        installed=true;bool pass=AutoCheck && AutoDownload;
+        installed=true;bool pass=AutoCheck && AutoDownload && AutoInstall;
         Preferences();
         Log("Editor cancel "+(options.Theme==0 && options.Colors[5]!="#30204F"));
         SaveUpdates(false,false);options=serializer.Deserialize<Options>(serializer.Serialize(options));
         pass=pass && !AutoCheck && !AutoDownload;
         SaveUpdates(true,false);pass=pass && AutoCheck && !AutoDownload;
-        installed=false;pass=pass && !AutoCheck && !AutoDownload;
-        SaveUpdates(true,true);pass=pass && AutoCheck && AutoDownload;
+        installed=false;pass=pass && !AutoInstall && !AutoCheck && !AutoDownload;
+        SaveUpdates(true,true);pass=pass && AutoCheck && AutoDownload && !AutoInstall;
         installed=true;pass=pass && AutoCheck && !AutoDownload;
         pass=pass && SameDirectory(@"D:\My Player\",@"d:\my player") && !SameDirectory(@"D:\My Player",@"D:\My Player (2)") && !SameDirectory(null,Application.StartupPath);
         Log("Update preference tests "+pass);

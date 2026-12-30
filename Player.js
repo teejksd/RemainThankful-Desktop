@@ -1,3 +1,54 @@
+const layoutSheet=document.createElement("style");
+document.head.append(layoutSheet);
+function applyLayout(mode){
+ const r='html:root body #room:not([hidden]):not(:has(.rtWide))';
+ const shared=`
+ @media(min-width:981px){
+ ${r}{display:grid!important;max-width:none!important;grid-template-rows:auto!important;align-items:start!important}
+ ${r}>.stage{grid-area:stage!important;min-width:0}
+ ${r}>.talkslot{grid-area:talk!important;min-width:0}
+ ${r}>#rooms{grid-area:rooms!important;min-width:0}
+ ${r} #talk{grid-template-columns:minmax(0,1fr)!important}
+ ${r} #talk .people{display:flex!important;max-height:135px!important}
+ ${r} #talk:not(.folded){grid-template-rows:minmax(0,1fr) 135px!important}
+ }
+ `;
+ const styles=['',`
+ body{font-family:"Segoe UI",sans-serif!important}
+ ${r} :is(.box,.roombox,.player,.stagehead,.roomlink){border-radius:14px!important}
+ ${r} .roomlink{padding:10px!important}
+ ${r} .roomicon{border-radius:50%!important}
+ @media(min-width:981px){
+ ${r}{grid-template-areas:"rooms rooms" "stage talk"!important;grid-template-columns:minmax(0,1fr) clamp(320px,30vw,485px)!important;gap:16px!important;padding:16px!important}
+ ${r}>#rooms:not([hidden]){position:static!important;display:block!important}
+ ${r} .roombox{display:flex!important;align-items:center;max-height:82px!important;overflow-x:auto!important}
+ ${r} .roombox ul{display:flex!important;overflow:visible!important;padding:6px!important}
+ ${r} .roombox li{flex:0 0 175px!important}
+ ${r} .roombox .boxhead{display:none!important}
+ ${r} #talk{height:calc(100vh - 190px)!important}
+ }`,`
+ body{font-family:Consolas,monospace!important}
+ ${r} :is(.box,.btn,.roomlink,.player,.roombox,.boxhead){border-radius:0!important;box-shadow:none!important}
+ ${r} .boxhead{text-transform:uppercase;letter-spacing:1.4px}
+ ${r} .roomlink{padding:4px!important;border-bottom:1px solid var(--edge)!important}
+ @media(min-width:981px){
+ ${r}{grid-template-areas:"talk stage rooms"!important;grid-template-columns:clamp(280px,25vw,420px) minmax(0,1fr) 185px!important;gap:6px!important;padding:6px!important}
+ ${r}>#rooms:not([hidden]){display:block!important}
+ }`,`
+ body{font-family:Georgia,serif!important;font-size:15px!important}
+ ${r} .boxhead{font-size:17px!important;padding:10px!important}
+ ${r} .roomlink{padding:12px!important}
+ ${r} .player{box-shadow:0 10px 26px #0003!important}
+ @media(min-width:981px){
+ ${r}{grid-template-areas:"rooms stage" "rooms talk"!important;grid-template-columns:240px minmax(0,1fr)!important;gap:22px!important;padding:22px!important;max-width:1260px!important}
+ ${r}>#rooms:not([hidden]){display:block!important}
+ ${r}>.talkslot{position:static!important}
+ ${r} #talk:not(.folded){height:480px!important;grid-template-rows:1fr!important;grid-template-columns:minmax(0,1fr) 190px!important}
+ ${r} #talk .people{display:flex!important;max-height:none!important}
+ }`];
+ layoutSheet.textContent=mode>0&&styles[mode]?shared+styles[mode]:'';
+}
+
 // Runs in the same closure as Theatre.js. Keep native controls in charge of playback.
 const customSheet=document.createElement('style');
 document.head.append(customSheet);
