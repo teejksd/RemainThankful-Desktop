@@ -1,4 +1,4 @@
-Remain Thankful Desktop | Windows x64 | Preview 13
+Remain Thankful Desktop | Windows x64 | Preview 14
 
 Close older copies first. Run the per-user installer or extract the full portable
 ZIP and open RemainThankful.exe. Keep the DLLs beside the portable app.
@@ -55,4 +55,4 @@ and are retained on uninstall. Turn off startup before moving a portable copy.
 
 Home opens a searchable room directory unless you have enabled reopening the last channel. Follow rooms to keep them in Following on this device. Select Preview for a short muted video from one public live room at a time. Some streams have no preview. Opening a preview connects a separate guest viewer and can affect the viewer count. Choose Show original list for the site's room management controls.
 
-Home and Open DAW appear first. Hover over a supported live room for about half a second to preview, or use Preview to start manually. Hover previews make a muted guest connection and stop when you leave the card. Room artwork supplies the background colors when available.
+Preview 14 adds Casino to the toolbar. Play slots, blackjack or roulette beside the stream. You start with 1,000 play chips and can refill for free when you run out. Chips are saved on this PC, have no cash value and are not connected to your website account. Home and Open DAW appear first. Hover over a supported live room for about half a second to preview, or use Preview to start manually. Hover previews make a muted guest connection and stop when you leave the card. Room artwork supplies the background colors when available.

@@ -6,8 +6,8 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly: System.Reflection.AssemblyVersion("0.13.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.13.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.14.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.14.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
@@ -58,7 +58,7 @@ partial class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful   ·   Preview 13";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 14";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
         ClientSize=new Size(1280,800);MinimumSize=new Size(930,530);
         StartPosition=FormStartPosition.CenterScreen;
@@ -70,7 +70,7 @@ partial class Desktop : Form {
         back=Add("‹  Back",62,DockStyle.Left,delegate{if(view.CanGoBack)view.GoBack();});
         brand=Add("⌂  Home",71,DockStyle.Left,delegate{if(view.CoreWebView2!=null)view.CoreWebView2.Navigate(Home+"rooms");});
         brand.Font=new Font(Font,FontStyle.Bold);
-        SetupTools();BuildHeader();
+        SetupTools();BuildHeader();casinoButton=Add("Casino",70,DockStyle.Left,delegate{ToggleCasino();});
         theatre=Add("Theatre",77,DockStyle.Right,delegate{view.Focus();view.ExecuteScriptAsync("window.rtToggle?.()");});
         theatre.Enabled=false;
         discord=Add("Discord  ·  Off",127,DockStyle.Right,ToggleDiscord);
@@ -99,7 +99,7 @@ partial class Desktop : Form {
         fullscreen=on;header.Visible=!on;
         if(on){previous=WindowState;WindowState=FormWindowState.Normal;beforeFull=Bounds;FormBorderStyle=FormBorderStyle.None;WindowState=FormWindowState.Maximized;}
         else{WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.Sizable;Bounds=beforeFull;WindowState=previous;}
-        strip.Visible=!on;FrameSizing();
+        strip.Visible=!on;SizeCasino();FrameSizing();
     }
     async void Init(object sender,EventArgs e){
         try{
@@ -124,7 +124,7 @@ partial class Desktop : Form {
             bool reloaded=false;
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful   ·   Preview 13";
+                Text="Remain Thankful   ·   Preview 14";
                 await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);

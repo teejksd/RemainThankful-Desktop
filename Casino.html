@@ -1,0 +1,181 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Casino</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 15px;background:var(--bg,#10191f);color:var(--ink,#ebf5fd);font:14px "Segoe UI",sans-serif;border-left:1px solid #8885;min-height:100vh}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:23px;margin:0}p{line-height:1.5;margin:10px 0}small{line-height:1.5;display:block;margin-top:16px;opacity:.75}
+[hidden]{display:none!important}
+button{font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;background:var(--tile,#29404f);color:var(--on,inherit);border:1px solid #8886;border-radius:var(--radius,10px);padding:9px;min-width:0}
+button:hover,button:focus-visible{outline:2px solid var(--accent,#71e3bd);outline-offset:-2px}
+button:disabled{opacity:.5;cursor:default;outline:0}
+.lit,.main{background:var(--accent,#71e3bd);color:var(--contrast,#10191f)}
+#wallet{display:flex;justify-content:space-between;align-items:center;margin:14px 0;padding:10px 12px;background:var(--card,#18262f);border-radius:var(--radius,10px)}
+#chips{font-size:20px;font-weight:700}
+#status{min-height:42px;font-weight:600;margin:12px 0}
+.grid{display:grid;gap:6px;margin:8px 0}
+.menu{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:8px 0;padding:14px 12px}
+.menu span{font-size:28px;width:36px;text-align:center}
+.menu b,.menu i{display:block;font-style:normal}.menu i{font-weight:400;font-size:13px;margin-top:2px}
+.reels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.reels div{background:var(--card,#18262f);border-radius:var(--radius,10px);font-size:46px;text-align:center;line-height:90px;height:90px;overflow:hidden}
+.pays{width:100%;margin-top:14px;border-collapse:collapse;font-size:13px}.pays td{padding:3px 0}.pays td:last-child{text-align:right}
+.cards{display:flex;flex-wrap:wrap;gap:6px;min-height:66px;margin:6px 0 12px}
+.card{width:44px;height:64px;border-radius:6px;background:#fbfbf8;color:#1b2027;border:1px solid #0004;font:700 17px/1.2 "Segoe UI",sans-serif;text-align:center;padding-top:10px;white-space:pre}
+.card.red{color:#c0202f}.card.down{background:repeating-linear-gradient(45deg,#345,#345 5px,#456 5px,#456 10px)}
+.numbers{grid-template-columns:repeat(6,1fr);gap:4px}.numbers button{padding:6px 0;color:#fff;background:#23272e}
+.numbers .red,.outside .red{background:#b3202f;color:#fff}.numbers .zero{grid-column:1/-1;background:#12734a}.outside .black{background:#23272e;color:#fff}
+.outside{grid-template-columns:repeat(3,1fr)}.outside button{padding:8px 2px;font-size:13px}
+button.pick{outline:3px solid var(--accent,#71e3bd);outline-offset:1px}
+#ball{font-size:34px;font-weight:700;text-align:center;line-height:62px;height:62px;border-radius:var(--radius,10px);background:var(--card,#18262f)}
+#ball.red{background:#b3202f;color:#fff}#ball.black{background:#23272e;color:#fff}#ball.green{background:#12734a;color:#fff}
+</style>
+<header><h1 id="title">Casino</h1><button id="back" hidden>All games</button></header>
+<div id="wallet"><span>Play chips</span><span id="chips" aria-live="polite"></span></div>
+<div id="game"></div>
+<div id="bets" hidden><div class="grid" style="grid-template-columns:repeat(4,1fr)" role="group" aria-label="Bet"></div></div>
+<div id="status" role="status"></div>
+<div id="actions" class="grid"></div>
+<button id="refill" class="main" style="width:100%" hidden>Refill to 1,000 chips</button>
+<small>Just for fun. Play chips are free, have no cash value and can't be bought, traded or cashed out.</small>
+<script>
+const el=id=>document.getElementById(id),START=1000,MAX=1000000000,BETS=[10,20,50,100];
+let chips=START,bet=10,busy=false,current='',refresh=()=>{};
+// Unbiased random integer from 0 to n-1.
+function rand(n){const a=new Uint32Array(1),limit=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=limit);return a[0]%n}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const money=n=>n.toLocaleString('en-US');
+function make(tag,cls,text,parent){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(parent)parent.append(e);return e}
+function say(text){el('status').textContent=text}
+function change(n){
+ chips=Math.max(0,Math.min(MAX,chips+n));
+ window.chrome?.webview?.postMessage(String(chips));sync();
+}
+function sync(){
+ el('chips').textContent=money(chips);el('back').disabled=busy;
+ [...el('bets').firstChild.children].forEach((b,i)=>{b.disabled=busy||BETS[i]>chips;b.className=BETS[i]===bet?'lit':'';b.ariaPressed=BETS[i]===bet});
+ el('refill').hidden=busy||chips>=BETS[0];refresh();
+}
+function setChips(n){chips=Math.max(0,Math.min(MAX,n));fitBet();sync()}
+function fitBet(){if(bet>chips)bet=BETS.filter(b=>b<=chips).pop()||BETS[0]}
+function begin(){if(busy||chips<bet)return false;busy=true;change(-bet);return true}
+function settle(back,text){busy=false;change(back);fitBet();sync();say(text)}
+function result(stake,back,why){return why+(back>stake?' You win '+money(back-stake)+'.':back===stake?' Your bet is returned.':back?' You get '+money(back)+' back.':' You lose '+money(stake)+'.')}
+function action(label,run,main){const b=make('button',main?'main':'',label,el('actions'));b.onclick=run;return b}
+BETS.forEach(n=>{const b=make('button','',n,el('bets').firstChild);b.ariaLabel='Bet '+n;b.onclick=()=>{bet=n;sync()}});
+
+// Slots. Weights add up to 20 per reel. The average return is 95.65%.
+const REEL=[['🍒',6,5],['🍋',5,12],['🔔',4,20],['⭐',3,40],['7️⃣',2,150]];
+const STRIP=REEL.flatMap((r,i)=>Array(r[1]).fill(i));
+function slotPay(r){return r[0]===r[1]&&r[1]===r[2]?REEL[r[0]][2]:r.filter(x=>x===0).length===2?1:0}
+function slots(){
+ const box=make('div','reels',null,el('game')),reels=[0,0,0].map(()=>make('div','','7️⃣',box));
+ const table=make('table','pays',null,el('game'));
+ for(const r of [...REEL].reverse()){const t=make('tr','',null,table);make('td','',r[0].repeat(3),t);make('td','','Pays '+r[2]+'×',t)}
+ const t=make('tr','',null,table);make('td','','🍒🍒 anywhere',t);make('td','','Bet back',t);
+ const spin=action('Spin',async()=>{
+  if(!begin())return;
+  const stake=bet,out=reels.map(()=>STRIP[rand(20)]);say('Spinning…');
+  const quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  for(let n=0;!quick&&n<20;n++){reels.forEach((e,i)=>{e.textContent=REEL[n>=8+i*5?out[i]:rand(5)][0]});await wait(65)}
+  reels.forEach((e,i)=>e.textContent=REEL[out[i]][0]);
+  const pay=slotPay(out);settle(stake*pay,result(stake,stake*pay,pay>1?'Three of a kind!':pay?'Two cherries.':'No match.'))
+ },true);
+ refresh=()=>spin.disabled=busy||chips<bet;say('Match three to win.')
+}
+
+// Blackjack. Six decks, dealer stands on 17, blackjack pays 3 to 2.
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+function shoe(){const a=Array.from({length:312},(_,i)=>i%52);for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function total(hand){let t=0,ace=false;for(const c of hand){const v=Math.min(10,c%13+1);t+=v;if(v===1)ace=true}return ace&&t<=11?t+10:t}
+const natural=h=>h.length===2&&total(h)===21;
+function blackjackPay(you,dealer,stake){
+ const a=total(you),b=total(dealer);
+ if(a>21)return 0;
+ if(natural(you))return natural(dealer)?stake:stake*2.5;
+ if(natural(dealer))return 0;
+ return b>21||a>b?stake*2:a===b?stake:0
+}
+function blackjack(){
+ let deck,you=[],dealer=[],stake=0,hidden=false;
+ const dh=make('div','',null,el('game')),dc=make('div','cards',null,el('game')),yh=make('div','',null,el('game')),yc=make('div','cards',null,el('game'));
+ function show(box,hand,hide){
+  box.replaceChildren();
+  hand.forEach((c,i)=>{
+   if(hide&&i===1){make('div','card down','',box).ariaLabel='Face down card';return}
+   const s=Math.floor(c/13);make('div','card'+(s===1||s===2?' red':''),RANKS[c%13]+'\n'+'♠♥♦♣'[s],box)
+  })
+ }
+ function draw(){
+  dh.textContent='Dealer'+(dealer.length?' · '+(hidden?total([dealer[0]]):total(dealer)):'');
+  yh.textContent='You'+(you.length?' · '+total(you):'');show(dc,dealer,hidden);show(yc,you)
+ }
+ async function finish(){
+  hidden=false;draw();playing=false;refresh();
+  if(total(you)<=21&&!natural(you))while(total(dealer)<17){await wait(450);dealer.push(deck.pop());draw()}
+  const back=blackjackPay(you,dealer,stake);
+  const why=total(you)>21?'Bust.':natural(you)?(natural(dealer)?'Both have blackjack.':'Blackjack!'):natural(dealer)?'Dealer has blackjack.':total(dealer)>21?'Dealer busts.':total(you)+' against '+total(dealer)+'.';
+  settle(back,result(stake,back,why))
+ }
+ let playing=false;
+ const deal=action('Deal',()=>{
+  if(!begin())return;
+  stake=bet;deck=shoe();you=[deck.pop(),deck.pop()];dealer=[deck.pop(),deck.pop()];hidden=true;playing=true;draw();say('Hit or stand?');refresh();
+  if(natural(you)||natural(dealer))finish()
+ },true);
+ const take=()=>{you.push(deck.pop());draw();if(total(you)>=21)finish();else refresh()};
+ const hit=action('Hit',()=>{if(playing)take()},true),stand=action('Stand',()=>{if(playing)finish()});
+ const twice=action('Double',()=>{
+  if(!playing||you.length!==2||chips<stake)return;
+  change(-stake);stake*=2;you.push(deck.pop());finish()
+ });
+ refresh=()=>{
+  deal.hidden=busy;deal.disabled=chips<bet;hit.hidden=stand.hidden=twice.hidden=!busy;
+  hit.disabled=stand.disabled=!playing;twice.disabled=!playing||you.length!==2||chips<stake
+ };
+ draw();say('Get closer to 21 than the dealer.')
+}
+
+// European roulette with a single zero.
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const colour=n=>n?RED.has(n)?'red':'black':'green';
+const OUTSIDE=[['Red',2,n=>RED.has(n),'red'],['Black',2,n=>n>0&&!RED.has(n),'black'],['Odd',2,n=>n%2===1],['Even',2,n=>n>0&&n%2===0],['1–18',2,n=>n>0&&n<19],['19–36',2,n=>n>18],['1st 12',3,n=>n>0&&n<13],['2nd 12',3,n=>n>12&&n<25],['3rd 12',3,n=>n>24]];
+function roulettePay(pick,n){return typeof pick==='number'?(pick===n?36:0):pick[2](n)?pick[1]:0}
+function roulette(){
+ let pick=OUTSIDE[0];const all=[];
+ const ball=make('div','','–',el('game'));ball.id='ball';
+ const outside=make('div','grid outside',null,el('game')),numbers=make('div','grid numbers',null,el('game'));
+ function choice(parent,label,cls,value){const b=make('button',cls,label,parent);b.onclick=()=>{pick=value;sync()};all.push([b,value])}
+ OUTSIDE.forEach(o=>choice(outside,o[0],o[3]||'',o));
+ for(let n=0;n<37;n++)choice(numbers,n,n?colour(n):'zero',n);
+ const spin=action('Spin',async()=>{
+  if(!begin())return;
+  const stake=bet,mine=pick,n=rand(37);say('No more bets…');
+  const put=x=>{ball.textContent=x;ball.className=colour(x)};
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let i=0;i<16;i++){put(rand(37));await wait(40+i*8)}
+  put(n);const back=stake*roulettePay(mine,n);settle(back,result(stake,back,n+' '+colour(n)+'.'))
+ },true);
+ refresh=()=>{spin.disabled=busy||chips<bet;spin.textContent='Spin on '+(typeof pick==='number'?pick:pick[0]);all.forEach(([b,v])=>{b.disabled=busy;b.classList.toggle('pick',v===pick);b.ariaPressed=v===pick})};
+ say('Red, black and halves pay 1 to 1. Dozens pay 2 to 1. A number pays 35 to 1.')
+}
+
+const GAMES={Slots:['🎰','Three reels, one spin',slots],Blackjack:['🃏','Beat the dealer to 21',blackjack],Roulette:['🎡','Pick a color, group or number',roulette]};
+function openGame(name){
+ if(busy)return;
+ current=name;refresh=()=>{};el('game').replaceChildren();el('actions').replaceChildren();say('');
+ el('title').textContent=name||'Casino';el('back').hidden=el('bets').hidden=!name;
+ if(name)GAMES[name][2]();
+ else for(const g in GAMES){const b=make('button','menu',null,el('game'));make('span','',GAMES[g][0],b);const d=make('div','',null,b);make('b','',g,d);make('i','',GAMES[g][1],d);b.onclick=()=>openGame(g)}
+ sync()
+}
+el('back').onclick=()=>openGame('');
+el('refill').onclick=()=>{if(chips<BETS[0]){change(START-chips);fitBet();sync();say('Good luck!')}};
+function theme(p,layout,contrast,on){
+ const s=document.body.style;
+ ['bg','card','ink','accent','bar','chat','tile'].forEach((v,i)=>s.setProperty('--'+v,p[i]));
+ s.setProperty('--contrast',contrast);s.setProperty('--on',on);s.setProperty('--radius',['8px','18px','0px','4px'][layout]);
+ s.fontFamily=['Segoe UI','Segoe UI','Consolas','Georgia'][layout];
+}
+openGame('');
+</script>

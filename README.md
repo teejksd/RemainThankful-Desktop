@@ -4,15 +4,15 @@ Home opens a searchable room directory unless you have enabled reopening the las
 
 <img src="icon.png" width="100" alt="Remain Thankful">
 
-**[Download Preview 13 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.13.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
+**[Download Preview 14 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.14.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
 
 Choose the installer for Start menu integration, or extract the entire portable ZIP and open **RemainThankful.exe**. Close previous versions first. Windows Authenticode signing is not included. The built-in updater checks a separate publisher signature.
 
-**Upgrading from Preview 8 or earlier?** Install Preview 13 manually once. It fixes the GitHub TLS connection used by the updater.
+**Upgrading from Preview 8 or earlier?** Install Preview 14 manually once. It fixes the GitHub TLS connection used by the updater.
 
 ![Handwritten logo reveal](Logo-startup.gif)
 
-![Preview 13 toolbar](Toolbar.png)
+![Preview 14 toolbar](Toolbar.png)
 
 ## Watch and listen
 
@@ -56,4 +56,4 @@ Windows 10 or 11 x64, internet, .NET Framework 4.8 and [Microsoft Edge WebView2 
 
 This is an unofficial desktop player for [Remain Thankful](https://remainthankful.com/). The site's [terms](https://remainthankful.com/terms) apply.
 
-Home and Open DAW appear first. Hover over a supported live room for about half a second to preview, or use Preview to start manually. Hover previews make a muted guest connection and stop when you leave the card. Room artwork supplies the background colors when available.
+Preview 14 adds Casino to the toolbar. Play slots, blackjack or roulette beside the stream. You start with 1,000 play chips and can refill for free when you run out. Chips are saved on this PC, have no cash value and are not connected to your website account. Home and Open DAW appear first. Hover over a supported live room for about half a second to preview, or use Preview to start manually. Hover previews make a muted guest connection and stop when you leave the card. Room artwork supplies the background colors when available.
