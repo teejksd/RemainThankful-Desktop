@@ -6,20 +6,23 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
+[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
-        bool active=ForeColor==Color.FromArgb(31,127,191);
+        bool active=ForeColor==Desktop.Accent;
         bool hover=ClientRectangle.Contains(PointToClient(Cursor.Position));
         var rect=new Rectangle(2,1,Width-5,Height-3);
-        var top=active?Color.FromArgb(49,136,195):hover?Color.White:Color.FromArgb(253,253,254);
-        var end=active?Color.FromArgb(26,97,148):hover?Color.FromArgb(198,224,243):Color.FromArgb(217,223,228);
+        var top=active?ControlPaint.Light(Desktop.Accent,.2f):hover?Color.White:Color.FromArgb(253,253,254);
+        var end=active?ControlPaint.Dark(Desktop.Accent,.12f):hover?Color.FromArgb(198,224,243):Color.FromArgb(217,223,228);
         using(var path=new System.Drawing.Drawing2D.GraphicsPath()){
             int d=8;
             path.AddArc(rect.Left,rect.Top,d,d,180,90);path.AddArc(rect.Right-d,rect.Top,d,d,270,90);
             path.AddArc(rect.Right-d,rect.Bottom-d,d,d,0,90);path.AddArc(rect.Left,rect.Bottom-d,d,d,90,90);path.CloseFigure();
             e.Graphics.Clear(BackColor);e.Graphics.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using(var fill=new System.Drawing.Drawing2D.LinearGradientBrush(rect,top,end,90f)){
-                fill.InterpolationColors=new System.Drawing.Drawing2D.ColorBlend{Colors=new[]{top,active?Color.FromArgb(36,109,162):Color.FromArgb(233,237,240),end,active?Color.FromArgb(32,105,157):Color.FromArgb(230,234,238)},Positions=new[]{0f,.5f,.51f,1f}};
+                fill.InterpolationColors=new System.Drawing.Drawing2D.ColorBlend{Colors=new[]{top,active?Desktop.Accent:Color.FromArgb(233,237,240),end,active?Desktop.Accent:Color.FromArgb(230,234,238)},Positions=new[]{0f,.5f,.51f,1f}};
                 e.Graphics.FillPath(fill,path);
             }
             e.Graphics.DrawPath(Pens.Black,path);
@@ -28,11 +31,11 @@ class SiteButton : Button {
         if(Focused)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(rect,-3,-3));
     }
 }
-class Desktop : Form {
+partial class Desktop : Form {
     const string Home="https://remainthankful.com/";
     const string AppId="1587709385906458757";
     static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RemainThankfulDesktop");
-    string pref=Path.Combine(Folder,"channel-presence.enabled");
+    string pref=Path.Combine(Folder,"watch-presence.enabled");
     WebView2 view=new WebView2();
     Panel strip=new Panel();
     Button theatre,discord,back;
@@ -40,7 +43,7 @@ class Desktop : Form {
     bool wide,live,testing;
     string channel="";
     FormWindowState previous;
-    Color mint=Color.FromArgb(31,127,191);
+    public static Color Accent=Color.FromArgb(31,127,191);
     Button Add(string text,int width,DockStyle dock,EventHandler action) {
         var b=new SiteButton{Text=text,Width=width,Dock=dock,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=strip.BackColor,Cursor=Cursors.Hand};
         b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.FromArgb(48,54,66);
@@ -48,7 +51,7 @@ class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 5";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
         ClientSize=new Size(1280,800);MinimumSize=new Size(820,530);
         StartPosition=FormStartPosition.CenterScreen;
@@ -56,23 +59,24 @@ class Desktop : Form {
         strip.Dock=DockStyle.Top;strip.Height=38;strip.Padding=new Padding(8,4,8,4);strip.BackColor=BackColor;
         view.Dock=DockStyle.Fill;view.DefaultBackgroundColor=BackColor;
         Controls.Add(view);Controls.Add(strip);
-        Add("Reload",76,DockStyle.Left,delegate{if(view.CoreWebView2!=null)view.Reload();});
-        back=Add("‹  Back",72,DockStyle.Left,delegate{if(view.CanGoBack)view.GoBack();});
-        var brand=Add("⌂  Home",83,DockStyle.Left,delegate{view.Source=new Uri(Home);});
+        reload=Add("Reload",64,DockStyle.Left,delegate{if(view.CoreWebView2!=null)view.Reload();});
+        back=Add("‹  Back",62,DockStyle.Left,delegate{if(view.CanGoBack)view.GoBack();});
+        brand=Add("⌂  Home",71,DockStyle.Left,delegate{view.Source=new Uri(Home);});
         brand.Font=new Font(Font,FontStyle.Bold);
-        theatre=Add("Theatre   Ctrl+T",145,DockStyle.Right,delegate{view.Focus();view.ExecuteScriptAsync("window.rtToggle?.()");});
+        SetupTools();
+        theatre=Add("Theatre",90,DockStyle.Right,delegate{view.Focus();view.ExecuteScriptAsync("window.rtToggle?.()");});
         theatre.Enabled=false;
-        discord=Add("Discord  ·  Off",184,DockStyle.Right,ToggleDiscord);
+        discord=Add("Discord  ·  Off",154,DockStyle.Right,ToggleDiscord);
         var timer=new Timer{Interval=500};
-        timer.Tick+=delegate{discord.Text="Discord  ·  "+(rpc==null?"Off":rpc.Status);discord.ForeColor=rpc==null?Color.LightGray:mint;};
+        timer.Tick+=delegate{discord.Text="Discord  ·  "+(rpc==null?"Off":rpc.Status);discord.ForeColor=rpc==null?Color.LightGray:Accent;};
         timer.Start();
-        FormClosed+=delegate{timer.Stop();if(rpc!=null)rpc.Dispose();};
+        FormClosed+=delegate{Cleanup();timer.Stop();if(rpc!=null)rpc.Dispose();};
         Shown+=Init;
     }
-    void UpdateActivity(){string activity=channel.Length>0?"Watching "+channel:live?(wide?"Watching live in theatre mode":"Watching live music"):(wide?"Theatre mode":"Browsing");if(testing)Log(activity);if(rpc!=null)rpc.State=activity;}
     void ToggleDiscord(object sender,EventArgs e){
         if(rpc!=null){rpc.Dispose();rpc=null;File.Delete(pref);return;}
-        if(MessageBox.Show(this,"Show Remain Thankful, the name of the channel you are viewing and elapsed time on your Discord profile while this app is open?\n\nClick Discord again to turn sharing off.","Enable Rich Presence?",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
+        string shared=options.Private?"a general listening status and homepage link":"your channel, time in this room, a Watch Now link"+(options.Artist?" and the performer":"");
+        if(MessageBox.Show(this,"Show Remain Thankful with "+shared+" on your Discord profile?\n\nClick Discord again to turn sharing off.","Enable Rich Presence?",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
             File.WriteAllText(pref,"on");rpc=new Presence(AppId);UpdateActivity();
         }
     }
@@ -96,28 +100,24 @@ class Desktop : Form {
             var c=view.CoreWebView2;
             if(testing)c.IsMuted=true;
             c.Settings.AreHostObjectsAllowed=false; c.Settings.AreBrowserAcceleratorKeysEnabled=false;
-            c.NavigationStarting+=(s,a)=>{if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}theatre.Enabled=false;wide=live=false;channel="";UpdateActivity();};
+            c.NavigationStarting+=(s,a)=>{if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}SetAvailable(false);wide=live=false;channel=performer=path="";UpdateActivity();};
             c.NewWindowRequested+=(s,a)=>{a.Handled=true;External(a.Uri);};
             c.HistoryChanged+=delegate{back.Enabled=c.CanGoBack;};
             c.ContainsFullScreenElementChanged+=delegate{Full(c.ContainsFullScreenElement);};
             c.WebMessageReceived+=(s,a)=>{
                 if(!Local(a.Source))return;
                 string msg;try{msg=a.TryGetWebMessageAsString();}catch{return;}
-                if(msg==null||msg.Length<3 || msg.Length>512)return;
-                channel=System.Text.RegularExpressions.Regex.Replace(msg.Substring(3),@"[\p{Cc}\p{Cf}]","").Trim();
-                if(channel.Length>90)channel=channel.Substring(0,char.IsHighSurrogate(channel[88])?88:89).TrimEnd()+"…";
-                theatre.Enabled=msg[0]=='1';wide=msg[1]=='1';live=msg[2]=='1';
-                theatre.Text=wide?"Exit theatre    Esc":"Theatre   Ctrl+T";
-                theatre.ForeColor=wide?mint:Color.White;UpdateActivity();
+                Receive(msg);
             };
             string js;
             using(var r=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Theatre.js")))js=r.ReadToEnd();
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful";
-                await c.ExecuteScriptAsync(js);
+                Text="Remain Thankful   ·   Preview 5";
+                await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);
+                    await RunChecks(c);
                     string probe="JSON.stringify([document.querySelector('#talk .chat')?.offsetWidth,document.querySelector('#talk .chat')?.offsetHeight,document.querySelector('#talk .chat')?.getBoundingClientRect().left,location.host,innerWidth,innerHeight,document.querySelector('#room').hidden,player.offsetWidth,player.offsetHeight,document.querySelector('.controls').offsetHeight,document.querySelector('#ageGate').hidden])";
                     Log(await c.ExecuteScriptAsync(probe));
                     theatre.PerformClick();await System.Threading.Tasks.Task.Delay(250);Log(channel+" "+theatre.Text+" "+await c.ExecuteScriptAsync(probe));
@@ -127,13 +127,16 @@ class Desktop : Form {
                     Close();
                 }
             };
-            if(!testing&&File.Exists(pref))rpc=new Presence(AppId);
-            c.Navigate(Home);
+            if(!testing&&File.Exists(pref)){rpc=new Presence(AppId);UpdateActivity();}
+            c.Navigate(options.Resume && Valid(options.Last)?new Uri(new Uri(Home),options.Last).AbsoluteUri:Home);
+            if(!testing && options.Updates)CheckUpdates(false);
         }catch(Exception ex){if(testing)Log(ex.ToString());else MessageBox.Show("Could not start the player. Check Microsoft Edge WebView2 Runtime.\n"+ex.Message);Close();}
     }
     void Log(string msg){File.AppendAllText("test.log",msg+Environment.NewLine);}
     [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetProcessDPIAware();
     [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Desktop(args.Length==1&&args[0]=="--test"));}
 }
+
+
 
 

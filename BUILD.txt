@@ -1,5 +1,9 @@
-To rebuild, extract the Windows app ZIP and this source ZIP into separate folders.
-From the source folder run .\build.ps1 -Dest ..\RemainThankful
-The destination should contain the WebView2 x64 loader and .NET Framework DLLs from
-Microsoft.Web.WebView2 1.0.4443.33 (lib/net462 and runtimes/win-x64/native).
-The script uses the Windows .NET Framework compiler and replaces the executable.
+Use Windows x64 and PowerShell with .NET Framework 4.8 installed.
+From the source folder run .\package.ps1 to build the portable ZIP,
+or .\installer.ps1 to build both the ZIP and the per-user Windows installer.
+Build output goes under dist. The scripts fetch pinned WebView2 and Inno Setup
+packages from NuGet and verify the package hashes before use.
+Run .\build.ps1 -Dest dist\RemainThankful to recompile after a full build.
+The optional --test argument exercises the player with an isolated muted
+browser profile and saves test.log and settings screenshots in the working
+directory. Run from a writable test directory. No Discord activity is posted.

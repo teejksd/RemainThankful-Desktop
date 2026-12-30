@@ -11,10 +11,19 @@ using System.Collections.Generic;
 class Presence : IDisposable {
     volatile bool stopped;
     volatile NamedPipeClientStream client;
-    public volatile string State = "Browsing";
+    public class Activity {
+        public string State, Url, Details;
+        public long Start;
+        public Activity(string state,string url,string details,long start){State=state;Url=url;Details=details;Start=start;}
+    }
+    public volatile Activity Current;
+    public void Set(string state,string url,string details,long start){
+        var old=Current;
+        if(old==null || old.State!=state || old.Url!=url || old.Details!=details || old.Start!=start)
+           Current=new Activity(state,url,details,start);
+    }
     public volatile string Status = "Connecting";
     readonly string id;
-    readonly long start = (long)(DateTime.UtcNow-new DateTime(1970,1,1)).TotalSeconds;
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     public Presence(string appId) { id=appId; Task.Run((Action)Run); }
     public void Dispose() { stopped=true; var c=client; if(c!=null)c.Dispose(); }
@@ -52,7 +61,7 @@ class Presence : IDisposable {
         var w=new BinaryWriter(pipe); var r=new BinaryReader(pipe);
         Send(w,0,new {v=1,client_id=id});
         bool ready=false;
-        string last=null;
+        Activity last=null;
         var next=DateTime.UtcNow;
         var deadline=next.AddSeconds(15);
         var pending=Task.Run(()=>Receive(r));
@@ -68,10 +77,10 @@ class Presence : IDisposable {
                 pending=Task.Run(()=>Receive(r));
             }
             if(DateTime.UtcNow>deadline)throw new IOException();
-            if(ready && last!=State && DateTime.UtcNow>=next) {
-                last=State;
+            if(ready && last!=Current && DateTime.UtcNow>=next) {
+                last=Current;
                 Send(w,1,new {cmd="SET_ACTIVITY",args=new {pid=Process.GetCurrentProcess().Id,
-                    activity=new {type=3,details="Remain Thankful",state=last,assets=new {large_image="https://raw.githubusercontent.com/teejksd/RemainThankful-Desktop/a2885de07f291ec14e584251fd2ad0619b219626/icon.png",large_text="Remain Thankful"},timestamps=new {start=start}}},nonce=Guid.NewGuid().ToString()});
+                    activity=new {type=3,details=last.Details,state=last.State,buttons=new[]{new {label="Watch Now",url=last.Url}},assets=new {large_image="https://raw.githubusercontent.com/teejksd/RemainThankful-Desktop/a2885de07f291ec14e584251fd2ad0619b219626/icon.png",large_text="Remain Thankful"},timestamps=new {start=last.Start}}},nonce=Guid.NewGuid().ToString()});
                 next=DateTime.UtcNow.AddSeconds(5);
                 deadline=next.AddSeconds(10);
             }
