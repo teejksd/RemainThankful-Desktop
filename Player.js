@@ -22,7 +22,7 @@ function applyLayout(mode){
  ${r}{grid-template-areas:"rooms rooms" "stage talk"!important;grid-template-columns:minmax(0,1fr) clamp(320px,30vw,485px)!important;gap:16px!important;padding:16px!important}
  ${r}>#rooms:not([hidden]){position:static!important;display:block!important}
  ${r} .roombox{display:flex!important;align-items:center;max-height:82px!important;overflow-x:auto!important}
- ${r} .roombox ul{display:flex!important;overflow:visible!important;padding:6px!important}
+ ${r} .roombox ul{display:flex!important;flex-direction:row!important;overflow:visible!important;padding:6px!important}
  ${r} .roombox li{flex:0 0 175px!important}
  ${r} .roombox .boxhead{display:none!important}
  ${r} #talk{height:calc(100vh - 190px)!important}
@@ -213,6 +213,7 @@ addEventListener('keydown',e=>{
  #rtBrowse article button{line-height:1.4}
  #rtBrowse article a:focus-visible{outline-offset:-3px}
  
+ #rooms .roombox ul:has(.roomlink[href="/show/random"]){display:flex;flex-direction:column} #rooms .roombox li:has(.roomlink[href="/"]){order:-2} #rooms .roombox li:has(.roomlink[href="/show/random"]){order:-1}
  #rtBrowse{color:var(--ink,inherit);--rad:9px;--size:265px;--gap:18px;--rule:var(--edge,#8886);--tint:var(--blue,#2789cb);margin-bottom:30px}
  #rtBrowse[data-layout="1"]{--rad:22px;--size:310px;--gap:24px}
  #rtBrowse[data-layout="2"]{--rad:0px;--size:216px;--gap:9px;text-transform:uppercase}
@@ -230,7 +231,7 @@ addEventListener('keydown',e=>{
  #rtBrowse article{min-width:0;border:1px solid var(--rule);background:var(--card,transparent);border-radius:var(--rad);overflow:hidden}
  #rtBrowse article:hover{border-color:var(--tint)}
  html:root body #rtBrowse article a{display:block;color:inherit!important;text-decoration:none}
- #rtBrowse figure{margin:0;position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,var(--tone),#101522);display:grid;place-items:center;overflow:hidden}
+ #rtBrowse figure{margin:0;position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 78%,#101522),color-mix(in srgb,var(--shade,var(--tone)) 30%,#101522));display:grid;place-items:center;overflow:hidden}
  #rtBrowse figure strong{font-size:48px;color:#fff9;letter-spacing:-2px}
  #rtBrowse figure img{position:absolute;width:39%;height:67%;object-fit:contain}
  #rtBrowse figure img.frame{width:100%;height:100%;background:black}
@@ -273,7 +274,29 @@ addEventListener('keydown',e=>{
    a.href=path;card.classList.toggle('on',!!live);
    fig.style.setProperty('--tone','hsl('+([...name].reduce((x,c)=>x*31%360+c.charCodeAt(0),0)%360)+' 42% 43%)');
    const logo=link.querySelector('img.roomicon');
-   if(logo){const img=new Image();img.loading='lazy';img.alt='';img.src=logo.src;fig.prepend(img)}
+   if(logo){
+     const img=new Image();img.loading='lazy';img.alt='';
+     img.onload=()=>{
+       try{
+         const canvas=document.createElement('canvas');canvas.width=canvas.height=24;
+         const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,24,24);
+         const pixels=ctx.getImageData(0,0,24,24).data,bins=new Map();
+         for(let i=0;i<pixels.length;i+=4){
+           const [r,g,b,a]=pixels.subarray(i,i+4);if(a<100)continue;
+           const sat=Math.max(r,g,b)-Math.min(r,g,b);
+           const key=(r>>5)*64+(g>>5)*8+(b>>5);
+           const bin=bins.get(key)||[0,0,0,0,0];
+           bin[0]+=1+sat/15;bin[1]+=r;bin[2]+=g;bin[3]+=b;bin[4]++;bins.set(key,bin)
+         }
+         const colors=[...bins.values()].sort((a,b)=>b[0]-a[0]);
+         if(!colors.length)return;
+         const rgb=bin=>'rgb('+bin.slice(1,4).map(n=>Math.round(n/bin[4])).join(',')+')';
+         fig.style.setProperty('--tone',rgb(colors[0]));
+         fig.style.setProperty('--shade',rgb(colors[1]||colors[0]));
+       }catch{}
+     };
+     img.src=logo.src;fig.prepend(img)
+   }
    else fig.querySelector('strong').textContent=name.slice(0,2).toUpperCase();
    fig.querySelector('small').textContent=live?'● LIVE':'OFF AIR';
    a.querySelector('b').textContent=name;
@@ -286,10 +309,14 @@ addEventListener('keydown',e=>{
    };
    if(live&&!link.querySelector('.hasexplicit')){
      const btn=document.createElement('button');btn.textContent='Preview';foot.prepend(btn);
-     btn.onclick=()=>{
+     let hover;
+     card.addEventListener('mouseenter',()=>{hover=setTimeout(()=>{if(card.isConnected&&!card.hidden&&active?.path!==path)start(true)},450)});
+     card.addEventListener('mouseleave',()=>{clearTimeout(hover);if(active?.path===path&&active.auto)stop()});
+     btn.onclick=()=>{clearTimeout(hover);start(false)};
+     function start(auto){
        const same=active?.path===path;stop();if(same)return;
        const frame=new Image();frame.alt='';frame.className='frame';fig.insertBefore(frame,fig.querySelector('small'));
-       active={path,btn,frame};btn.textContent='Loading… ×';note.textContent='';
+       active={path,btn,frame,auto};btn.textContent='Loading… ×';note.textContent='';
        post({kind:'preview',path});timer=setTimeout(stop,30000);
      };
    }
@@ -298,7 +325,8 @@ addEventListener('keydown',e=>{
  function update(){
    const list=location.pathname==='/rooms'&&$('#view:not([hidden]) .roomlist');
    if(!list){stop();host.remove();source=null;return}
-   const links=[...list.querySelectorAll('a.roomlink')];
+   const rank=a=>a.pathname==='/'?0:a.pathname==='/show/random'?1:2;
+   const links=[...list.querySelectorAll('a.roomlink')].sort((a,b)=>rank(a)-rank(b));
    const next=JSON.stringify(links.map(a=>[a.pathname,a.querySelector('b')?.textContent,a.querySelector('.islive')?.textContent,a.querySelector('img')?.src,!!a.querySelector('.hasexplicit')]));
    if(source!==list||stamp!==next){
      

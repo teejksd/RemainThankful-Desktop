@@ -6,8 +6,8 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly: System.Reflection.AssemblyVersion("0.11.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.11.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.12.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.12.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
@@ -58,7 +58,7 @@ partial class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful   ·   Preview 11";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 12";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
         ClientSize=new Size(1280,800);MinimumSize=new Size(930,530);
         StartPosition=FormStartPosition.CenterScreen;
@@ -70,10 +70,10 @@ partial class Desktop : Form {
         back=Add("‹  Back",62,DockStyle.Left,delegate{if(view.CanGoBack)view.GoBack();});
         brand=Add("⌂  Home",71,DockStyle.Left,delegate{if(view.CoreWebView2!=null)view.CoreWebView2.Navigate(Home+"rooms");});
         brand.Font=new Font(Font,FontStyle.Bold);
-        SetupTools();BuildHeader();
-        theatre=Add("Theatre",90,DockStyle.Right,delegate{view.Focus();view.ExecuteScriptAsync("window.rtToggle?.()");});
+        SetupTools();BuildHeader();gamesButton=Add("Games",70,DockStyle.Left,delegate{ToggleGames();});
+        theatre=Add("Theatre",77,DockStyle.Right,delegate{view.Focus();view.ExecuteScriptAsync("window.rtToggle?.()");});
         theatre.Enabled=false;
-        discord=Add("Discord  ·  Off",154,DockStyle.Right,ToggleDiscord);
+        discord=Add("Discord  ·  Off",127,DockStyle.Right,ToggleDiscord);
         var timer=new Timer{Interval=500};
         timer.Tick+=delegate{discord.Text="Discord  ·  "+(rpc==null?"Off":rpc.Status);discord.ForeColor=rpc==null?Color.LightGray:Accent;};
         timer.Start();
@@ -99,7 +99,7 @@ partial class Desktop : Form {
         fullscreen=on;header.Visible=!on;
         if(on){previous=WindowState;WindowState=FormWindowState.Normal;beforeFull=Bounds;FormBorderStyle=FormBorderStyle.None;WindowState=FormWindowState.Maximized;}
         else{WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.Sizable;Bounds=beforeFull;WindowState=previous;}
-        strip.Visible=!on;FrameSizing();
+        strip.Visible=!on;SizeGames();FrameSizing();
     }
     async void Init(object sender,EventArgs e){
         try{
@@ -124,7 +124,7 @@ partial class Desktop : Form {
             bool reloaded=false;
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful   ·   Preview 11";
+                Text="Remain Thankful   ·   Preview 12";
                 await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);
@@ -197,5 +197,40 @@ partial class Desktop {
             }
         }catch(Exception ex){if(testing)Log(ex.Message);}
         if(peek==p){StopPeek();if(!IsDisposed)Script("window.rtFrame?.("+serializer.Serialize(target)+",null)");}
+    }
+}
+partial class Desktop {
+    Button gamesButton;
+    WebView2 games;
+    bool gamesOpen;
+    void SizeGames(){
+        if(games==null)return;
+        games.Visible=gamesOpen&&!fullscreen&&!mini&&!compact;
+        gamesButton.ForeColor=gamesOpen?Accent:Color.White;
+    }
+    void GameTheme(){
+        if(games==null||games.CoreWebView2==null)return;
+        var p=Custom??presets[options.Theme==1?3:0];
+        var ink=Readable(ColorTranslator.FromHtml(p[3]));
+        games.ExecuteScriptAsync("window.theme?.("+serializer.Serialize(p)+","+options.Layout+",'"+ColorTranslator.ToHtml(ink)+"')");
+    }
+    async void ToggleGames(){
+        if(view.CoreWebView2==null)return;
+        gamesOpen=!gamesOpen;
+        if(games!=null){SizeGames();return;}
+        try{
+            games=new WebView2{Width=310,Dock=DockStyle.Right,DefaultBackgroundColor=BackColor};
+            Controls.Add(games);Controls.SetChildIndex(games,1);SizeGames();
+            await games.EnsureCoreWebView2Async(view.CoreWebView2.Environment);
+            var core=games.CoreWebView2;
+            core.IsMuted=true;core.Settings.AreHostObjectsAllowed=false;core.Settings.IsWebMessageEnabled=false;
+            core.Settings.AreDefaultContextMenusEnabled=false;
+            core.NewWindowRequested+=(s,e)=>e.Handled=true;
+            core.NavigationCompleted+=delegate{GameTheme();};
+            using(var r=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Games.html")))core.NavigateToString(r.ReadToEnd());
+        }catch(Exception ex){
+            gamesOpen=false;if(games!=null)games.Dispose();games=null;
+            if(testing)Log(ex.Message);else if(!IsDisposed)MessageBox.Show("Could not open games. "+ex.Message);
+        }
     }
 }

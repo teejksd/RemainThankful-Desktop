@@ -94,7 +94,7 @@ partial class Desktop {
         }else{
             MinimumSize=priorMinimum;Bounds=priorBounds;WindowState=priorState;TopMost=priorTop;
         }
-        strip.Visible=!on;maximize.Enabled=!on;view.Focus();
+        strip.Visible=!on;SizeGames();maximize.Enabled=!on;view.Focus();
     }
     async Task CheckAppearance(CoreWebView2 c){
         options.Theme=3;options.Colors=(string[])presets[2].Clone();options.Colors[5]="#30204F";

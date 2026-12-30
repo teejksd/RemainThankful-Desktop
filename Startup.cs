@@ -71,12 +71,7 @@ sealed class Startup : Panel {
         g.DrawImage(logo,0,0,252,114);g.ResetClip();
         if(t<1)using(var tip=new SolidBrush(Color.FromArgb(145,244,205)))g.FillEllipse(tip,trace[n].X-2,trace[n].Y-2,4,4);
         g.Restore(state);
-        using(var brush=new SolidBrush(Color.FromArgb(130,222,201))){
-            for(int i=-4;i<=4;i++){
-                float h=4+12*(float)Math.Pow(Math.Sin(9*t+i*.76),2);
-                g.FillRectangle(brush,cx+i*7-1.5f,cy+108-h/2,3,h);
-            }
-        }
+
     }
 }
 partial class Desktop {
