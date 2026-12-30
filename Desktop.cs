@@ -6,8 +6,8 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly: System.Reflection.AssemblyVersion("0.10.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.10.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.11.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.11.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
@@ -58,7 +58,7 @@ partial class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful   ·   Preview 10";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 11";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
         ClientSize=new Size(1280,800);MinimumSize=new Size(930,530);
         StartPosition=FormStartPosition.CenterScreen;
@@ -68,7 +68,7 @@ partial class Desktop : Form {
         Controls.Add(view);Controls.Add(strip);
         reload=Add("Reload",64,DockStyle.Left,delegate{if(view.CoreWebView2!=null)view.Reload();});
         back=Add("‹  Back",62,DockStyle.Left,delegate{if(view.CanGoBack)view.GoBack();});
-        brand=Add("⌂  Home",71,DockStyle.Left,delegate{view.Source=new Uri(Home);});
+        brand=Add("⌂  Home",71,DockStyle.Left,delegate{if(view.CoreWebView2!=null)view.CoreWebView2.Navigate(Home+"rooms");});
         brand.Font=new Font(Font,FontStyle.Bold);
         SetupTools();BuildHeader();
         theatre=Add("Theatre",90,DockStyle.Right,delegate{view.Focus();view.ExecuteScriptAsync("window.rtToggle?.()");});
@@ -109,7 +109,7 @@ partial class Desktop : Form {
             var c=view.CoreWebView2;
             if(testing)c.IsMuted=true;
             c.Settings.AreHostObjectsAllowed=false; c.Settings.AreBrowserAcceleratorKeysEnabled=false;
-            c.NavigationStarting+=(s,a)=>{if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}if(compact)Deck(false);SetAvailable(false);wide=live=false;channel=performer=path=portrait="";UpdateActivity();};
+            FormClosed+=delegate{StopPeek();};c.NavigationStarting+=(s,a)=>{StopPeek();if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}if(compact)Deck(false);SetAvailable(false);wide=live=false;channel=performer=path=portrait="";UpdateActivity();};
             c.NewWindowRequested+=(s,a)=>{a.Handled=true;External(a.Uri);};
             c.HistoryChanged+=delegate{back.Enabled=c.CanGoBack;};
             c.ContainsFullScreenElementChanged+=delegate{Full(c.ContainsFullScreenElement);};
@@ -124,7 +124,7 @@ partial class Desktop : Form {
             bool reloaded=false;
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful   ·   Preview 10";
+                Text="Remain Thankful   ·   Preview 11";
                 await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);
@@ -141,11 +141,61 @@ partial class Desktop : Form {
                 }
             };
             if(!testing&&File.Exists(pref)){rpc=new Presence(AppId);UpdateActivity();}
-            c.Navigate(options.Resume && Valid(options.Last)?new Uri(new Uri(Home),options.Last).AbsoluteUri:Home);
+            c.Navigate(options.Resume && Valid(options.Last)?new Uri(new Uri(Home),options.Last).AbsoluteUri:(testing?Home:Home+"rooms"));
             if(!testing && AutoCheck)CheckUpdates(false);
         }catch(Exception ex){if(testing)Log(ex.ToString());else MessageBox.Show("Could not start the player. Check Microsoft Edge WebView2 Runtime.\n"+ex.Message);Close();}
     }
     void Log(string msg){File.AppendAllText("test.log",msg+Environment.NewLine);}
     [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetProcessDPIAware();
     [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();var app=new Desktop(args.Length==1&&args[0]=="--test");Application.Run(app);app.InstallPending();}
+}
+partial class Desktop {
+    WebView2 peek;
+    void StopPeek(){
+        var p=peek;peek=null;
+        if(p!=null)p.Dispose();
+    }
+    async void PreviewRoom(string target){
+        StopPeek();
+        if(!Valid(target)||view.Source.AbsolutePath!="/rooms")return;
+        var p=peek=new WebView2{Size=new Size(640,420),Location=new Point(-900,0),TabStop=false};
+        try{
+            Controls.Add(p);
+            var env=view.CoreWebView2.Environment;
+            var settings=env.CreateCoreWebView2ControllerOptions();
+            settings.ProfileName="Preview";settings.IsInPrivateModeEnabled=true;
+            await p.EnsureCoreWebView2Async(env,settings);
+            if(peek!=p)return;
+            var core=p.CoreWebView2;core.IsMuted=true;
+            core.Settings.IsWebMessageEnabled=false;core.Settings.AreHostObjectsAllowed=false;
+            core.PermissionRequested+=(s,e)=>e.State=CoreWebView2PermissionState.Deny;
+            core.NewWindowRequested+=(s,e)=>e.Handled=true;
+            string url=new Uri(new Uri(Home),target).AbsoluteUri;
+            core.NavigationStarting+=(s,e)=>e.Cancel=e.Uri!=url;
+            core.Navigate(url);
+            string arg=serializer.Serialize(target);
+            for(int i=0;i<105 && peek==p;i++){
+                await System.Threading.Tasks.Task.Delay(250);
+                if(peek!=p)return;
+                if(view.Source.AbsolutePath!="/rooms")break;
+                string data=await core.ExecuteScriptAsync(@"(()=>{
+                    const q=s=>document.querySelector(s),v=q('#video');
+                    if(q('#ageGate:not([hidden]),#nowName.hasexplicit,#barName.hasexplicit,.roomlink[aria-current=page] .hasexplicit'))return false;
+                    if(!v||!q('#ageGate[hidden]')||!q('#room:not([hidden])')||!q('#nowRow:not([hidden])'))return;
+                    v.muted=true;
+                    if(v.paused && v.readyState>=1)v.play().catch(()=>{});
+                    if(v.readyState<2||!v.videoWidth||!v.getClientRects().length)return;
+                    const c=document.createElement('canvas');c.width=384;c.height=Math.round(384*v.videoHeight/v.videoWidth);
+                    if(c.height>900)return false;
+                    c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+                    return c.toDataURL('image/jpeg',.7)
+                })()");
+                if(peek!=p)return;
+                if(data=="false")break;
+                if(data.StartsWith("\"data:image/jpeg;base64,"))Script("window.rtFrame?.("+arg+","+data+")");
+                else if(i>42)break;
+            }
+        }catch(Exception ex){if(testing)Log(ex.Message);}
+        if(peek==p){StopPeek();if(!IsDisposed)Script("window.rtFrame?.("+serializer.Serialize(target)+",null)");}
+    }
 }

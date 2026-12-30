@@ -107,7 +107,7 @@ partial class Desktop {
         menu.Items.Add("Mute / unmute",null,delegate{Mute();});
         menu.Items.Add("Settings",null,delegate{Restore();Preferences();});
         menu.Items.Add("Exit",null,delegate{Close();});
-        tray.Text="Remain Thankful · Preview 10";tray.Icon=Icon;tray.ContextMenuStrip=menu;
+        tray.Text="Remain Thankful · Preview 11";tray.Icon=Icon;tray.ContextMenuStrip=menu;
         tray.DoubleClick+=delegate{Restore();};tray.BalloonTipClicked+=delegate{Restore();};
         Shown+=delegate{tray.Visible=!testing;KeysOn();};
         Resize+=delegate{if(options.Tray && WindowState==FormWindowState.Minimized && tray.Visible)Hide();};
@@ -142,7 +142,7 @@ partial class Desktop {
         EventData d;
         try{d=serializer.Deserialize<EventData>(msg);}catch(Exception){return;}
         if(d==null)return;
-        if(d.kind=="compact"){Deck(d.active);return;}
+        if(d.kind=="preview"){PreviewRoom(d.path);return;}if(d.kind=="compact"){Deck(d.active);return;}
         if(d.kind=="thanks"){thanks.ForeColor=d.active?Accent:Color.White;return;}
         if(d.kind=="split"){options.Width=Math.Max(20,Math.Min(52,d.ratio));options.Height=Math.Max(25,Math.Min(68,d.height));Save();return;}
         if(d.kind=="exit"){Mini(false);return;}
@@ -178,7 +178,7 @@ partial class Desktop {
         string state=options.Private?"Listening to music":channel.Length>0?"Watching "+channel:live?"Watching live music":wide?"Theatre mode":"Browsing";
         string detail=!options.Private && options.Artist && performer!=""?"Live · "+performer:"Remain Thankful";
         string url=options.Private || !Valid(path)?Home:new Uri(new Uri(Home),path).AbsoluteUri;
-        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 10";
+        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 11";
         if(testing)Log(state+" "+detail+" "+url);
         string image=options.Artist && options.Photo && !options.Private?portrait:"";
         if(rpc!=null)rpc.Set(state,url,detail,since,image);
@@ -218,7 +218,7 @@ partial class Desktop {
         combo.Items.AddRange(items);combo.SelectedIndex=index;page.Controls.Add(combo);return combo;
     }
     void Preferences(){
-        using(var dialog=new Form{Text="Settings  ·  Preview 10",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
+        using(var dialog=new Form{Text="Settings  ·  Preview 11",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
             var tabs=new TabControl{Left=12,Top=12,Width=476,Height=350};
             dialog.Controls.Add(tabs);
             var watch=new TabPage("Player");var social=new TabPage("Discord & alerts");var system=new TabPage("Windows");
@@ -293,14 +293,14 @@ partial class Desktop {
         try{
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
             using(var web=new WebClient()){
-                web.Headers["User-Agent"]="RemainThankfulDesktop/0.10.0";
+                web.Headers["User-Agent"]="RemainThankfulDesktop/0.11.0";
                 string result=await web.DownloadStringTaskAsync(new Uri("https://api.github.com/repos/teejksd/RemainThankful-Desktop/releases?per_page=15"));
                 if(IsDisposed || (!manual && !AutoCheck))return;
                 var releases=serializer.Deserialize<Release[]>(result);
                 var tags=releases.Select(t=>t.tag_name).Where(t=>t!=null && Regex.IsMatch(t,@"^v\d{1,5}\.\d{1,5}\.\d{1,5}(-preview)?$")).OrderByDescending(t=>new Version(t.Substring(1).Split('-')[0]));
                 string tag=tags.FirstOrDefault();
                 if(tag==null)throw new InvalidDataException();
-                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,10,0)){
+                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,11,0)){
                     var assets=releases.First(t=>t.tag_name==tag).assets;
                     var setup=assets==null?null:assets.FirstOrDefault(a=>a.name=="RemainThankful-Setup-x64.exe");
                     if(!assets.Any(a=>a.name=="RemainThankful-Setup-x64.exe.sig" && a.size==384) || setup==null || setup.digest==null || setup.size<1 || setup.size>50000000){

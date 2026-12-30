@@ -194,3 +194,127 @@ addEventListener('keydown',e=>{
     e.preventDefault();e.stopImmediatePropagation();control('#toggle').click()
  }
 },true);
+ 
+// Enhance the site's own directory so visibility, room links and counts stay authoritative.
+(()=>{
+ const key='rt.followed.v1', host=document.createElement('section'), css=document.createElement('style');
+ let saved=new Set(), active=null, timer, source, stamp, following=false;
+ try{saved=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+ host.id='rtBrowse';
+ host.innerHTML='<header><div><small>REMAIN THANKFUL</small><h1>Rooms</h1></div><input type="search" placeholder="Find a room" aria-label="Find a room"></header><nav><button>Home</button><button>Following</button><span></span></nav><div class="rtGrid"></div><p role="status"></p>';
+ const [home,follows]=host.querySelectorAll('button'),grid=host.querySelector('.rtGrid'),query=host.querySelector('input'),note=host.querySelector('p'),count=host.querySelector('nav span');
+ css.textContent=`
+ html:root body #view:has(#rtBrowse){max-width:1490px!important;width:100%!important;padding:clamp(12px,3vw,44px)!important;margin:auto!important;box-sizing:border-box}
+ 
+ #view .infopage:has(#rtBrowse){max-width:none;margin:0;padding:0}
+ #view .box:has(#rtBrowse)>.boxhead,#view .pad:has(#rtBrowse)>p.hint,#view .pad:has(#rtBrowse)>.roomlist:not(.rtList){display:none!important}
+ #rtBrowse article[hidden]{display:none!important}
+ #rtBrowse .rtGrid article footer{box-sizing:border-box;width:auto;position:static}
+ #rtBrowse article button{line-height:1.4}
+ #rtBrowse article a:focus-visible{outline-offset:-3px}
+ 
+ #rtBrowse{color:var(--ink,inherit);--rad:9px;--size:265px;--gap:18px;--rule:var(--edge,#8886);--tint:var(--blue,#2789cb);margin-bottom:30px}
+ #rtBrowse[data-layout="1"]{--rad:22px;--size:310px;--gap:24px}
+ #rtBrowse[data-layout="2"]{--rad:0px;--size:216px;--gap:9px;text-transform:uppercase}
+ #rtBrowse[data-layout="3"]{--size:390px;--gap:28px;--rad:4px}
+ #rtBrowse :is(header,nav,footer){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ #rtBrowse header{justify-content:space-between}
+ #rtBrowse header small{letter-spacing:2.5px;font-size:10px;font-weight:bold}
+ #rtBrowse h1{font-weight:700;line-height:1.15;font-size:34px;margin:4px 0}
+ #rtBrowse nav{border-bottom:1px solid var(--rule);padding:12px 0;margin-bottom:18px}
+ #rtBrowse nav span{margin-left:auto;font-size:13px}
+ html:root body #rtBrowse :is(button,input){font-weight:600;line-height:1.3;font-family:inherit;font-size:13px;padding:8px 14px;border-radius:var(--rad);background:var(--card,transparent)!important;color:inherit!important;border:1px solid var(--rule);max-width:100%;box-sizing:border-box}
+ #rtBrowse button{cursor:pointer}
+ html:root body #rtBrowse button:is(:hover,[aria-pressed=true]){background:color-mix(in srgb,var(--tint) 19%,var(--card,transparent))!important;border-color:var(--tint)}
+ #rtBrowse .rtGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--size)),1fr));gap:var(--gap)}
+ #rtBrowse article{min-width:0;border:1px solid var(--rule);background:var(--card,transparent);border-radius:var(--rad);overflow:hidden}
+ #rtBrowse article:hover{border-color:var(--tint)}
+ html:root body #rtBrowse article a{display:block;color:inherit!important;text-decoration:none}
+ #rtBrowse figure{margin:0;position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,var(--tone),#101522);display:grid;place-items:center;overflow:hidden}
+ #rtBrowse figure strong{font-size:48px;color:#fff9;letter-spacing:-2px}
+ #rtBrowse figure img{position:absolute;width:39%;height:67%;object-fit:contain}
+ #rtBrowse figure img.frame{width:100%;height:100%;background:black}
+ #rtBrowse figure small{position:absolute;top:10px;left:10px;background:#111c;color:white;padding:4px 8px;border-radius:4px;font:700 11px Segoe UI;letter-spacing:1px}
+ #rtBrowse .on figure small{background:#bf2043}
+ #rtBrowse figure em{position:absolute;bottom:8px;right:8px;background:#111c;color:white;font:12px Segoe UI;padding:3px 6px;border-radius:4px}
+ #rtBrowse article :is(b,span){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:12px 14px 0;font-size:18px}
+ #rtBrowse article span{margin-top:4px;opacity:.8;font-size:13px}
+ html:root body #rtBrowse article footer{padding:12px;background:transparent!important;justify-content:space-between;margin:0}
+ `;
+ document.head.append(css);
+ const stop=()=>{
+   clearTimeout(timer);
+   if(active){active.frame.remove();active.btn.textContent='Preview';active=null;post({kind:'preview',path:''})}
+ };
+ window.rtFrame=(path,data)=>{
+   if(active?.path!==path)return;
+   if(!data){const played=active.frame.naturalWidth;stop();if(played)return;note.textContent='Preview unavailable. Open the room to watch.';return}
+   active.frame.src=data;active.btn.textContent='Stop preview';
+ };
+ function filter(){
+   let n=0,live=0;
+   for(const card of grid.children){
+     card.hidden=(following&&!saved.has(card.dataset.path))||!card.querySelector('a').textContent.toLowerCase().includes(query.value.trim().toLowerCase());
+     if(!card.hidden){n++;if(card.classList.contains('on'))live++}
+   }
+   if(active?.btn.closest('article')?.hidden)stop();
+   count.textContent=live+' live · '+n+' room'+(n===1?'':'s');
+   home.setAttribute('aria-pressed',!following);follows.setAttribute('aria-pressed',following);
+   follows.textContent='Following · '+saved.size;
+   note.textContent=n?'':query.value?'No matching rooms.':following?'Follow rooms on Home to see them here.':'Waiting for rooms…';
+ }
+ home.onclick=follows.onclick=e=>{following=e.currentTarget===follows;query.value='';filter()};
+ query.oninput=filter;
+ function build(link){
+   const path=link.pathname,live=link.querySelector('.islive'),name=link.querySelector('b')?.textContent||path;
+   const card=document.createElement('article');card.dataset.path=path;
+   card.innerHTML='<a><figure><strong></strong><small></small><em></em></figure><b></b><span></span></a><footer><button></button></footer>';
+   const a=card.firstChild,fig=a.firstChild,foot=card.lastChild,follow=foot.firstChild;
+   a.href=path;card.classList.toggle('on',!!live);
+   fig.style.setProperty('--tone','hsl('+([...name].reduce((x,c)=>x*31%360+c.charCodeAt(0),0)%360)+' 42% 43%)');
+   const logo=link.querySelector('img.roomicon');
+   if(logo){const img=new Image();img.loading='lazy';img.alt='';img.src=logo.src;fig.prepend(img)}
+   else fig.querySelector('strong').textContent=name.slice(0,2).toUpperCase();
+   fig.querySelector('small').textContent=live?'● LIVE':'OFF AIR';
+   a.querySelector('b').textContent=name;
+   a.querySelector('span').textContent=live?.textContent||link.querySelector('small')?.textContent||'Off air';
+   const mark=()=>{follow.textContent=saved.has(path)?'✓ Following':'+ Follow';follow.setAttribute('aria-pressed',saved.has(path));follow.title=(saved.has(path)?'Unfollow ':'Follow ')+name};
+   mark();follow.onclick=()=>{
+     const next=new Set(saved);if(!next.delete(path))next.add(path);
+     try{localStorage.setItem(key,JSON.stringify([...next]))}catch{note.textContent='Unable to save follows on this device.';return}
+     saved=next;mark();filter();
+   };
+   if(live&&!link.querySelector('.hasexplicit')){
+     const btn=document.createElement('button');btn.textContent='Preview';foot.prepend(btn);
+     btn.onclick=()=>{
+       const same=active?.path===path;stop();if(same)return;
+       const frame=new Image();frame.alt='';frame.className='frame';fig.insertBefore(frame,fig.querySelector('small'));
+       active={path,btn,frame};btn.textContent='Loading… ×';note.textContent='';
+       post({kind:'preview',path});timer=setTimeout(stop,30000);
+     };
+   }
+   return card;
+ }
+ function update(){
+   const list=location.pathname==='/rooms'&&$('#view:not([hidden]) .roomlist');
+   if(!list){stop();host.remove();source=null;return}
+   const links=[...list.querySelectorAll('a.roomlink')];
+   const next=JSON.stringify(links.map(a=>[a.pathname,a.querySelector('b')?.textContent,a.querySelector('.islive')?.textContent,a.querySelector('img')?.src,!!a.querySelector('.hasexplicit')]));
+   if(source!==list||stamp!==next){
+     
+     stop();source=list;stamp=next;
+     list.parentElement.prepend(host);
+     if(!list.parentElement.querySelector(".rtSwitch")){
+       const toggle=document.createElement("button");
+       toggle.className="btn rtSwitch";toggle.textContent="Show original list";
+       toggle.onclick=()=>{toggle.textContent=list.classList.toggle("rtList")?"Hide original list":"Show original list"};
+       list.before(toggle);
+     }
+     grid.replaceChildren(...links.map(build));filter();
+   }
+   links.forEach((a,i)=>{const el=grid.children[i].querySelector('em'),v=(a.querySelector('.roomcount')?.textContent||0)+' watching';if(el.textContent!==v)el.textContent=v});
+ }
+ window.rtDirectoryLayout=n=>host.dataset.layout=n;
+ addEventListener('pagehide',stop);
+ setInterval(update,850);update();
+})();

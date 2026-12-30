@@ -1,18 +1,18 @@
 # RemainThankful-Desktop
 
-Use RemainThankful on desktop.
+Home opens a searchable room directory unless you have enabled reopening the last channel. Follow rooms to keep them in Following on this device. Select Preview for a short muted video from one public live room at a time. Some streams have no preview. Opening a preview connects a separate guest viewer and can affect the viewer count. Choose Show original list for the site's room management controls.
 
 <img src="icon.png" width="100" alt="Remain Thankful">
 
-**[Download Preview 10 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.10.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
+**[Download Preview 11 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.11.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
 
 Choose the installer for Start menu integration, or extract the entire portable ZIP and open **RemainThankful.exe**. Close previous versions first. Windows Authenticode signing is not included. The built-in updater checks a separate publisher signature.
 
-**Upgrading from Preview 8 or earlier?** Install Preview 10 manually once. It fixes the GitHub TLS connection used by the updater.
+**Upgrading from Preview 8 or earlier?** Install Preview 11 manually once. It fixes the GitHub TLS connection used by the updater.
 
 ![Handwritten logo reveal](Logo-startup.gif)
 
-![Preview 10 toolbar](Toolbar.png)
+![Preview 11 toolbar](Toolbar.png)
 
 ## Watch and listen
 

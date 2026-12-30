@@ -1,4 +1,4 @@
-Remain Thankful Desktop | Windows x64 | Preview 10
+Remain Thankful Desktop | Windows x64 | Preview 11
 
 Close older copies first. Run the per-user installer or extract the full portable
 ZIP and open RemainThankful.exe. Keep the DLLs beside the portable app.
@@ -52,3 +52,5 @@ This unofficial player loads https://remainthankful.com/ and follows the site's
 account and age checks. See https://remainthankful.com/terms for site rules.
 Settings and browser data are stored in %LOCALAPPDATA%\RemainThankfulDesktop
 and are retained on uninstall. Turn off startup before moving a portable copy.
+
+Home opens a searchable room directory unless you have enabled reopening the last channel. Follow rooms to keep them in Following on this device. Select Preview for a short muted video from one public live room at a time. Some streams have no preview. Opening a preview connects a separate guest viewer and can affect the viewer count. Choose Show original list for the site's room management controls.
