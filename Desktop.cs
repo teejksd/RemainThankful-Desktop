@@ -6,14 +6,21 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly: System.Reflection.AssemblyVersion("0.7.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
-        bool active=ForeColor==Desktop.Accent;
+        bool active=ForeColor==Desktop.Accent && ForeColor!=Color.White;
         bool hover=ClientRectangle.Contains(PointToClient(Cursor.Position));
         var rect=new Rectangle(2,1,Width-5,Height-3);
+        if(Desktop.Custom!=null){
+            var bg=active?Desktop.Accent:ColorTranslator.FromHtml(Desktop.Custom[6]);
+            if(hover)bg=ControlPaint.Light(bg,.15f);
+            e.Graphics.Clear(BackColor);using(var brush=new SolidBrush(bg))e.Graphics.FillRectangle(brush,rect);
+            TextRenderer.DrawText(e.Graphics,Text,Font,rect,Enabled?Desktop.Readable(bg):Color.Gray,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+            if(Focused)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(rect,-2,-2));return;
+        }
         var top=active?ControlPaint.Light(Desktop.Accent,.2f):hover?Color.White:Color.FromArgb(253,253,254);
         var end=active?ControlPaint.Dark(Desktop.Accent,.12f):hover?Color.FromArgb(198,224,243):Color.FromArgb(217,223,228);
         using(var path=new System.Drawing.Drawing2D.GraphicsPath()){
@@ -51,9 +58,9 @@ partial class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful   ·   Preview 7";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 8";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
-        ClientSize=new Size(1280,800);MinimumSize=new Size(859,530);
+        ClientSize=new Size(1280,800);MinimumSize=new Size(930,530);
         StartPosition=FormStartPosition.CenterScreen;
         if(test){Opacity=0;ShowInTaskbar=false;}
         strip.Dock=DockStyle.Top;strip.Height=38;strip.Padding=new Padding(8,4,8,4);strip.BackColor=BackColor;
@@ -71,7 +78,7 @@ partial class Desktop : Form {
         timer.Tick+=delegate{discord.Text="Discord  ·  "+(rpc==null?"Off":rpc.Status);discord.ForeColor=rpc==null?Color.LightGray:Accent;};
         timer.Start();
         FormClosed+=delegate{Cleanup();timer.Stop();if(rpc!=null)rpc.Dispose();};
-        Shown+=Init;
+        Shown+=delegate{StartWriting();};Shown+=Init;
     }
     void ToggleDiscord(object sender,EventArgs e){
         if(rpc!=null){rpc.Dispose();rpc=null;File.Delete(pref);ApplyOptions();return;}
@@ -102,7 +109,7 @@ partial class Desktop : Form {
             var c=view.CoreWebView2;
             if(testing)c.IsMuted=true;
             c.Settings.AreHostObjectsAllowed=false; c.Settings.AreBrowserAcceleratorKeysEnabled=false;
-            c.NavigationStarting+=(s,a)=>{if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}SetAvailable(false);wide=live=false;channel=performer=path=portrait="";UpdateActivity();};
+            c.NavigationStarting+=(s,a)=>{if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}if(compact)Deck(false);SetAvailable(false);wide=live=false;channel=performer=path=portrait="";UpdateActivity();};
             c.NewWindowRequested+=(s,a)=>{a.Handled=true;External(a.Uri);};
             c.HistoryChanged+=delegate{back.Enabled=c.CanGoBack;};
             c.ContainsFullScreenElementChanged+=delegate{Full(c.ContainsFullScreenElement);};
@@ -113,12 +120,15 @@ partial class Desktop : Form {
             };
             string js;
             using(var r=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Theatre.js")))js=r.ReadToEnd();
+            using(var r=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Player.js")))js=js.Replace("/*PLAYER*/",r.ReadToEnd());
+            bool reloaded=false;
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful   ·   Preview 7";
+                Text="Remain Thankful   ·   Preview 8";
                 await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);
+                    if(reloaded){Log("Reload colors "+await c.ExecuteScriptAsync("JSON.stringify([getComputedStyle(document.body).backgroundColor,getComputedStyle(document.querySelector('.chat .log')).backgroundColor])"));Close();return;}
                     await RunChecks(c);
                     string probe="JSON.stringify([document.querySelector('#talk .chat')?.offsetWidth,document.querySelector('#talk .chat')?.offsetHeight,document.querySelector('#talk .chat')?.getBoundingClientRect().left,location.host,innerWidth,innerHeight,document.querySelector('#room').hidden,player.offsetWidth,player.offsetHeight,document.querySelector('.controls').offsetHeight,document.querySelector('#ageGate').hidden])";
                     Log(await c.ExecuteScriptAsync(probe));
@@ -126,7 +136,8 @@ partial class Desktop : Form {
                     theatre.PerformClick();await System.Threading.Tasks.Task.Delay(250);Log(channel+" "+theatre.Text+" "+await c.ExecuteScriptAsync(probe));
                     ClientSize=new Size(830,560); await System.Threading.Tasks.Task.Delay(450);
                     theatre.PerformClick();await System.Threading.Tasks.Task.Delay(250);Log(channel+" "+theatre.Text+" "+await c.ExecuteScriptAsync(probe));
-                    Close();
+                    options.Theme=3;options.Colors=(string[])presets[2].Clone();options.Colors[5]="#30204F";
+                    options=serializer.Deserialize<Options>(serializer.Serialize(options));reloaded=true;c.Reload();
                 }
             };
             if(!testing&&File.Exists(pref)){rpc=new Presence(AppId);UpdateActivity();}

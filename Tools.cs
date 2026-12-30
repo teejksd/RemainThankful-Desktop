@@ -15,6 +15,8 @@ partial class Desktop {
     public class Options {
         public bool Dim, Resume, Tray, Updates, Hotkeys, Private, Artist, Photo, Download;
         // The original Updates and Download fields retain the portable preferences.
+        public bool Intro=true;
+        public string[] Colors=(string[])presets[0].Clone();
         public bool InstalledUpdates=true, InstalledDownload=true;
         public int Width=28, Height=45, FontSize=13, Theme, Tint;
         public string Last="/", Favorites="", Color="#1F7FBF";
@@ -63,9 +65,9 @@ partial class Desktop {
     }
     void Script(string code){if(view.CoreWebView2!=null && !view.IsDisposed)view.ExecuteScriptAsync(code);}
     void ApplyOptions(){
-        Accent=palette[options.Tint];options.Color=ColorTranslator.ToHtml(Accent);
+        ApplyChrome();options.Color=ColorTranslator.ToHtml(Accent);
         if(theatre!=null)theatre.ForeColor=wide?Accent:Color.White;
-        Script("window.rtOptions?.("+serializer.Serialize(new {options.Width,options.Height,options.Dim,options.Theme,options.FontSize,options.Color,Photo=options.Photo && options.Artist && !options.Private && (rpc!=null || testing),Favorites=!String.IsNullOrWhiteSpace(options.Favorites)})+")");
+        Script("window.rtOptions?.("+serializer.Serialize(new {options.Width,options.Height,options.Dim,options.Theme,Colors=Custom,options.FontSize,options.Color,Photo=options.Photo && options.Artist && !options.Private && (rpc!=null || testing),Favorites=!String.IsNullOrWhiteSpace(options.Favorites)})+")");
         UpdateActivity();
     }
     bool installed;
@@ -92,18 +94,20 @@ partial class Desktop {
             try{options=serializer.Deserialize<Options>(File.ReadAllText(settingsFile))??new Options();}
             catch(Exception){options=new Options();}
         }
-        options.Tint=Math.Max(0,Math.Min(3,options.Tint));options.Theme=Math.Max(0,Math.Min(2,options.Theme));
+        options.Tint=Math.Max(0,Math.Min(3,options.Tint));options.Theme=Math.Max(0,Math.Min(3,options.Theme));
+        if(!ValidColors(options.Colors))options.Colors=(string[])presets[0].Clone();
         options.FontSize=Math.Max(11,Math.Min(24,options.FontSize));
         settingsButton=Add("Settings",83,DockStyle.Right,delegate{Preferences();});
         miniButton=Add("Mini",64,DockStyle.Right,delegate{Mini(!mini);});
         audioButton=Add("Audio only",94,DockStyle.Right,delegate{Script("window.rtAudio?.()");view.Focus();});
-        miniButton.Enabled=audioButton.Enabled=false;
+        listen=Add("♫ Player",82,DockStyle.Right,delegate{view.Focus();Script("window.rtCompact?.(true)");});
+        listen.Enabled=miniButton.Enabled=audioButton.Enabled=false;
         var menu=new ContextMenuStrip();
         menu.Items.Add("Show player",null,delegate{Restore();});
         menu.Items.Add("Mute / unmute",null,delegate{Mute();});
         menu.Items.Add("Settings",null,delegate{Restore();Preferences();});
         menu.Items.Add("Exit",null,delegate{Close();});
-        tray.Text="Remain Thankful · Preview 7";tray.Icon=Icon;tray.ContextMenuStrip=menu;
+        tray.Text="Remain Thankful · Preview 8";tray.Icon=Icon;tray.ContextMenuStrip=menu;
         tray.DoubleClick+=delegate{Restore();};tray.BalloonTipClicked+=delegate{Restore();};
         Shown+=delegate{tray.Visible=!testing;KeysOn();};
         Resize+=delegate{if(options.Tray && WindowState==FormWindowState.Minimized && tray.Visible)Hide();};
@@ -111,11 +115,12 @@ partial class Desktop {
     void Restore(){Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();}
     void Cleanup(){KeysOff();tray.Visible=false;tray.Dispose();}
     void SetAvailable(bool on){
-        available=on;thanks.Enabled=on;if(!on)thanks.ForeColor=Color.White;
+        available=on;listen.Enabled=on;thanks.Enabled=on;if(!on)thanks.ForeColor=Color.White;
         if(!on && mini)Mini(false);
         theatre.Enabled=audioButton.Enabled=miniButton.Enabled=on;
     }
     void Mini(bool on){
+        if(compact)return;
         if(mini==on || (on && (!available || !strip.Visible)))return;
         mini=on;
         if(on){
@@ -125,7 +130,7 @@ partial class Desktop {
             Bounds=new Rectangle(area.Right-506,area.Bottom-380,490,364);
         }
         TopMost=on;
-        foreach(var b in new[]{brand,back,reload,discord,theatre,thanks})b.Visible=!on;
+        foreach(var b in new[]{brand,back,reload,discord,theatre,thanks,listen})b.Visible=!on;
         miniButton.Text=on?"Return":"Mini";
         if(!on){MinimumSize=min;Bounds=original;WindowState=originalState;}
         Script("window.rtMini?.("+(on?"true":"false")+")");
@@ -137,6 +142,7 @@ partial class Desktop {
         EventData d;
         try{d=serializer.Deserialize<EventData>(msg);}catch(Exception){return;}
         if(d==null)return;
+        if(d.kind=="compact"){Deck(d.active);return;}
         if(d.kind=="thanks"){thanks.ForeColor=d.active?Accent:Color.White;return;}
         if(d.kind=="split"){options.Width=Math.Max(20,Math.Min(52,d.ratio));options.Height=Math.Max(25,Math.Min(68,d.height));Save();return;}
         if(d.kind=="exit"){Mini(false);return;}
@@ -172,7 +178,7 @@ partial class Desktop {
         string state=options.Private?"Listening to music":channel.Length>0?"Watching "+channel:live?"Watching live music":wide?"Theatre mode":"Browsing";
         string detail=!options.Private && options.Artist && performer!=""?"Live · "+performer:"Remain Thankful";
         string url=options.Private || !Valid(path)?Home:new Uri(new Uri(Home),path).AbsoluteUri;
-        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 7";
+        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 8";
         if(testing)Log(state+" "+detail+" "+url);
         string image=options.Artist && options.Photo && !options.Private?portrait:"";
         if(rpc!=null)rpc.Set(state,url,detail,since,image);
@@ -212,18 +218,21 @@ partial class Desktop {
         combo.Items.AddRange(items);combo.SelectedIndex=index;page.Controls.Add(combo);return combo;
     }
     void Preferences(){
-        using(var dialog=new Form{Text="Settings  ·  Preview 7",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
+        using(var dialog=new Form{Text="Settings  ·  Preview 8",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
             var tabs=new TabControl{Left=12,Top=12,Width=476,Height=350};
             dialog.Controls.Add(tabs);
             var watch=new TabPage("Player");var social=new TabPage("Discord & alerts");var system=new TabPage("Windows");
-            tabs.TabPages.AddRange(new[]{watch,social,system});
+            var custom=new TabPage("Themes");int prev=options.Theme;string[] prevColors=options.Colors;
+            tabs.TabPages.AddRange(new[]{watch,social,system,custom});
             foreach(TabPage p in tabs.TabPages)p.BackColor=Color.White;
-            var theme=Pick(watch,"Website theme",18,options.Theme,"Follow website","Light","Dark");
+            var theme=Pick(watch,"Website theme",18,options.Theme,"Follow website","Light","Dark","Custom · see Themes");
             var tint=Pick(watch,"Accent",60,options.Tint,"Ocean blue","Pine green","Violet","Rust");
+            ThemeEditor(custom,theme,tint);
             var font=Pick(watch,"Chat text",102,options.FontSize-11,Enumerable.Range(11,14).Select(x=>x+" px").ToArray());
             var dim=Check(watch,"Dim chat in theatre until I hover or type",148,options.Dim);
             var resume=Check(watch,"Reopen my last channel on launch",181,options.Resume);
-            watch.Controls.Add(new Label{Left=18,Top=224,Width=425,Height=90,ForeColor=Color.DimGray,Text="Ctrl+T   Theatre      Ctrl+P   Mini player      Ctrl+M   Mute\nCtrl+D   Dim chat      Esc   Exit mini or theatre\n\nDrag the chat divider to resize. Double-click to reset."});
+            var intro=Check(watch,"Animate the logo on startup",211,options.Intro);
+            watch.Controls.Add(new Label{Left=18,Top=246,Width=425,Height=69,ForeColor=Color.DimGray,Text="Ctrl+T   Theatre      Ctrl+P   Mini player      Ctrl+M   Mute\nCtrl+D   Dim chat      Ctrl+Shift+P   Audio player\nEsc   Return to the main window"});
             var priv=Check(social,"Hide channel and performer on Discord",16,options.Private);
             var artist=Check(social,"Include the current performer when available",49,options.Artist);
             var photo=Check(social,"Show their profile picture when available",78,options.Photo);
@@ -257,9 +266,13 @@ partial class Desktop {
                         bitmap.Save("settings"+tabs.SelectedIndex+".png");
                     }
                 }
+                var editor=custom.Controls.OfType<ComboBox>().First();editor.SelectedIndex=3;
+                var chat=custom.Controls.OfType<TextBox>().First(v=>v.AccessibleName=="Chat hex");chat.Text="#30204F";
+                Log("Editor preview "+(options.Theme==3 && options.Colors[5]=="#30204F"));
                 dialog.DialogResult=DialogResult.Cancel;dialog.Close();
             };
-            if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+            if(dialog.ShowDialog(this)!=DialogResult.OK){options.Theme=prev;options.Colors=prevColors;ApplyOptions();return;}
+            options.Intro=intro.Checked;
             options.Theme=theme.SelectedIndex;options.Tint=tint.SelectedIndex;options.FontSize=11+font.SelectedIndex;
             options.Dim=dim.Checked;options.Resume=resume.Checked;options.Last=options.Resume && Valid(path)?path:"/";
             options.Private=priv.Checked;options.Artist=artist.Checked;options.Photo=photo.Checked;options.Favorites=names.Text.Trim();
@@ -275,14 +288,14 @@ partial class Desktop {
         if(checking)return;checking=true;
         try{
             using(var web=new WebClient()){
-                web.Headers["User-Agent"]="RemainThankfulDesktop/0.7.0";
+                web.Headers["User-Agent"]="RemainThankfulDesktop/0.8.0";
                 string result=await web.DownloadStringTaskAsync(new Uri("https://api.github.com/repos/teejksd/RemainThankful-Desktop/releases"));
                 if(IsDisposed || (!manual && !AutoCheck))return;
                 var releases=serializer.Deserialize<Release[]>(result);
                 var tags=releases.Select(t=>t.tag_name).Where(t=>t!=null && Regex.IsMatch(t,@"^v\d{1,5}\.\d{1,5}\.\d{1,5}(-preview)?$")).OrderByDescending(t=>new Version(t.Substring(1).Split('-')[0]));
                 string tag=tags.FirstOrDefault();
                 if(tag==null)throw new InvalidDataException();
-                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,7,0)){
+                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,8,0)){
                     var assets=releases.First(t=>t.tag_name==tag).assets;
                     var setup=assets==null?null:assets.FirstOrDefault(a=>a.name=="RemainThankful-Setup-x64.exe");
                     if(setup==null || setup.digest==null || setup.size<1 || setup.size>50000000){
@@ -312,6 +325,7 @@ partial class Desktop {
         options=serializer.Deserialize<Options>("{\"Updates\":false,\"Download\":false}");
         installed=true;bool pass=AutoCheck && AutoDownload;
         Preferences();
+        Log("Editor cancel "+(options.Theme==0 && options.Colors[5]!="#30204F"));
         SaveUpdates(false,false);options=serializer.Deserialize<Options>(serializer.Serialize(options));
         pass=pass && !AutoCheck && !AutoDownload;
         SaveUpdates(true,false);pass=pass && AutoCheck && !AutoDownload;
@@ -320,7 +334,7 @@ partial class Desktop {
         installed=true;pass=pass && AutoCheck && !AutoDownload;
         pass=pass && SameDirectory(@"D:\My Player\",@"d:\my player") && !SameDirectory(@"D:\My Player",@"D:\My Player (2)") && !SameDirectory(null,Application.StartupPath);
         Log("Update preference tests "+pass);
-        installed=originalInstall;options=originalOptions;
+        installed=originalInstall;options=originalOptions;await CheckAppearance(c);
 
         ZoomFrame();await System.Threading.Tasks.Task.Delay(200);Log("maximized "+WindowState);
         ZoomFrame();await System.Threading.Tasks.Task.Delay(200);Log("restored "+WindowState);

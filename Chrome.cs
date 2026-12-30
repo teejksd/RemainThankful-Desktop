@@ -52,7 +52,7 @@ partial class Desktop {
         Padding=fullscreen?Padding.Empty:new Padding(zoomed?SystemInformation.FrameBorderSize.Width+4:5);
     }
     void ZoomFrame(){
-        if(!fullscreen)WindowState=WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized;
+        if(!fullscreen && !compact)WindowState=WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized;
     }
     bool FrameMessage(ref Message m){
         if(!customFrame||fullscreen)return false;

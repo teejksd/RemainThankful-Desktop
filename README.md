@@ -4,11 +4,13 @@ Use RemainThankful on desktop.
 
 <img src="icon.png" width="100" alt="Remain Thankful">
 
-**[Download Preview 7 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.7.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
+**[Download Preview 8 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.8.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
 
 Choose the installer for Start menu integration, or extract the entire portable ZIP and open **RemainThankful.exe**. Close previous versions first. Both builds are unsigned.
 
-![Preview 7 toolbar](Toolbar.png)
+![Handwritten logo reveal](Logo-startup.gif)
+
+![Preview 8 toolbar](Toolbar.png)
 
 ## Watch and listen
 
@@ -17,14 +19,25 @@ Choose the installer for Start menu integration, or extract the entire portable 
 | Ctrl+T | Toggle theatre mode. Drag the chat divider or double-click it to reset. |
 | Ctrl+D | Dim the chat until you hover over it or start typing. |
 | Ctrl+P | Switch between the full window and an always-on-top mini player. |
+| Ctrl+Shift+P | Open or close the compact audio player. |
 | Ctrl+M | Mute or unmute. |
 | Esc | Exit mini or theatre mode. |
 
 **♥ Thanks** highlights the site’s own Thank button. Hover over a name and use the profile card to send a thank. Ctrl+Shift+Y focuses a single available Thank button. Checkmarks reflect cards you have seen in this room while the mode is active. No thanks are sent automatically.
 
+**♫ Player** opens an always-on-top audio window with artwork, live status, play/pause, mute and volume. Use **Return** or **Esc** to restore the full window and your previous video quality.
+
+![Audio player with the Orchid palette](AudioPlayer.png)
+
 **Audio only** uses the site's lower-data stream. Select **Video** to restore the picture. The website handles playback, media keys, sign-in and chat.
 
 ## Make it yours
+
+Open **Settings → Themes**. Pick Harbor, OLED black, Orchid, Parchment or Cobalt as a starting point. Click a swatch or enter a six-digit hex color to customize the page, panels, text, accent, title bar, chat, buttons and secondary text. Preview your changes directly on the website inside the app. Save keeps your palette and Cancel restores your previous colors. To return to the original site, select **Settings → Player → Follow website**.
+
+Click the startup animation to skip it, or turn it off in **Settings → Player**.
+
+![Custom color editor](ThemeSettings.png)
 
 <img src="PlayerSettings.png" width="420" alt="Player settings with theme, accent, chat text size and last channel options"> <img src="WindowsSettings.png" width="420" alt="Optional Windows shortcuts, startup, tray and update settings">
 

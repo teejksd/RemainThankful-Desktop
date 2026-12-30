@@ -69,12 +69,14 @@
  split.ondblclick=()=>{adjust(28,45);save()};
  split.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();let d=['ArrowLeft','ArrowUp'].includes(e.key)?2:-2;small()?adjust(ratio,height+d):adjust(ratio+d,height);save()};
  addEventListener('resize',layout);
+ /*PLAYER*/
  window.rtOptions=o=>{
+    paintSite(o.Colors);
     opts=o;adjust(o.Width,o.Height);
     document.body.classList.toggle('rtDim',o.Dim);
     document.body.style.setProperty('--rtColor',o.Color);
     document.body.style.setProperty('--rtFont',o.FontSize+'px');
-    if(o.Theme!==0){
+    if(o.Theme===1 || o.Theme===2){
        const dark=o.Theme===2,sw=$('input[aria-label="Dark mode"]');
        if(sw && sw.checked!==dark)sw.click();
        else if(!sw)document.documentElement.classList.toggle('dark',dark);
@@ -145,8 +147,8 @@
     if(!helping)return;
     if(changes.some(c=>c.attributeName==='aria-pressed'||c.addedNodes.length))showNoted()
  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']});
- function artwork(performer){
-    if(!opts.Photo||!performer)return '';
+ function artwork(performer,local=false){
+    if((!local&&!opts.Photo)||!performer)return '';
     const el=$('#nowName a.name,#barName a.name');
     if(!el || simple(el.textContent)!==simple(performer))return '';
     const av=el.who?.av;
@@ -172,6 +174,7 @@
     if(!available)player.classList.remove('rtWide');
     const wide=player.classList.contains('rtWide');
     const allowed=available && $('#ageGate')?.hidden===true;
+    if(compact && (!allowed||document.querySelector("dialog[open]")))window.rtCompact(false);
     const live=allowed && $('#nowRow')?.hidden===false;
     const link=$('#rooms a.roomlink[aria-current="page"]');
     const selected=allowed && link && link.pathname===location.pathname;
@@ -182,8 +185,9 @@
     const data=JSON.stringify({kind:'room',available,wide,live,channel,performer,portrait:artwork(performer),path:selected?location.pathname:'',names,audio});
     if(data!==old){chrome.webview.postMessage(data);old=data}
  }
- window.rtToggle=()=>{if(!mini){player.classList.toggle('rtWide');sync()}};
+ window.rtToggle=()=>{if(!compact&&!mini){player.classList.toggle('rtWide');sync()}};
  addEventListener('keydown',e=>{
+    if(compact && e.code!=='KeyM')return;
     if(e.ctrlKey && !e.altKey && ['KeyT','KeyM','KeyP','KeyD'].includes(e.code)){
       if(e.target.closest('input,textarea,[contenteditable=true]'))return;
       e.preventDefault();

@@ -1,4 +1,4 @@
-Remain Thankful Desktop | Windows x64 | Preview 7
+Remain Thankful Desktop | Windows x64 | Preview 8
 
 Close older copies first. Run the per-user installer or extract the full portable
 ZIP and open RemainThankful.exe. Keep the DLLs beside the portable app.
@@ -6,6 +6,7 @@ Requires Windows 10 or 11, .NET Framework 4.8, internet and Microsoft Edge
 WebView2 Runtime (https://developer.microsoft.com/microsoft-edge/webview2/).
 The installer and player are unsigned.
 
+Ctrl+Shift+P  Open the compact audio player. Return or Esc restores the full view.
 Ctrl+T  Theatre with resizable chat. Drag the divider or use arrow keys on it.
         Double-click it to reset. On narrow screens chat moves below the player.
 Ctrl+D  Dim theatre chat until you hover or type.
@@ -21,6 +22,9 @@ reflect cards seen in the current room. Close Thanks to clear them.
 Audio only uses the website's sound-only quality setting. Choose Video to restore
 the previous picture quality. Media keys depend on the site's playback support.
 
+Settings > Themes lets you pick a palette and edit eight colors on the site
+and desktop player. Click a swatch or type #RRGGBB. Save keeps the changes.
+Click the logo animation to skip it or turn it off under Settings > Player.
 Settings > Player adjusts the theme, accent, chat text and last-room startup.
 Settings > Discord & alerts controls privacy, performer names and live alerts.
 Enter comma-separated performer names to get Windows alerts for new appearances
