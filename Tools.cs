@@ -13,12 +13,14 @@ using Microsoft.Web.WebView2.Core;
 
 partial class Desktop {
     public class Options {
-        public bool Dim, Resume, Tray, Updates, Hotkeys, Private, Artist;
+        public bool Dim, Resume, Tray, Updates, Hotkeys, Private, Artist, Photo, Download;
         public int Width=28, Height=45, FontSize=13, Theme, Tint;
         public string Last="/", Favorites="", Color="#1F7FBF";
     }
     public class EventData {
         public string kind {get;set;}
+        public string portrait {get;set;}
+        public bool active {get;set;}
         public string channel {get;set;}
         public string performer {get;set;}
         public string path {get;set;}
@@ -33,7 +35,7 @@ partial class Desktop {
     Options options=new Options();
     readonly string settingsFile=Path.Combine(Folder,"desktop.json");
     readonly JavaScriptSerializer serializer=new JavaScriptSerializer();
-    string path="",performer="",currentRoom="";
+    string portrait="",path="",performer="",currentRoom="";
     long since=Now();
     static long Now(){return (long)(DateTime.UtcNow-new DateTime(1970,1,1)).TotalSeconds;}
     const string Releases="https://github.com/teejksd/RemainThankful-Desktop/releases";
@@ -61,7 +63,7 @@ partial class Desktop {
     void ApplyOptions(){
         Accent=palette[options.Tint];options.Color=ColorTranslator.ToHtml(Accent);
         if(theatre!=null)theatre.ForeColor=wide?Accent:Color.White;
-        Script("window.rtOptions?.("+serializer.Serialize(new {options.Width,options.Height,options.Dim,options.Theme,options.FontSize,options.Color,Favorites=!String.IsNullOrWhiteSpace(options.Favorites)})+")");
+        Script("window.rtOptions?.("+serializer.Serialize(new {options.Width,options.Height,options.Dim,options.Theme,options.FontSize,options.Color,Photo=options.Photo && options.Artist && !options.Private && (rpc!=null || testing),Favorites=!String.IsNullOrWhiteSpace(options.Favorites)})+")");
         UpdateActivity();
     }
     void SetupTools(){
@@ -80,7 +82,7 @@ partial class Desktop {
         menu.Items.Add("Mute / unmute",null,delegate{Mute();});
         menu.Items.Add("Settings",null,delegate{Restore();Preferences();});
         menu.Items.Add("Exit",null,delegate{Close();});
-        tray.Text="Remain Thankful · Preview 5";tray.Icon=Icon;tray.ContextMenuStrip=menu;
+        tray.Text="Remain Thankful · Preview 6";tray.Icon=Icon;tray.ContextMenuStrip=menu;
         tray.DoubleClick+=delegate{Restore();};tray.BalloonTipClicked+=delegate{Restore();};
         Shown+=delegate{tray.Visible=!testing;KeysOn();};
         Resize+=delegate{if(options.Tray && WindowState==FormWindowState.Minimized && tray.Visible)Hide();};
@@ -88,7 +90,7 @@ partial class Desktop {
     void Restore(){Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();}
     void Cleanup(){KeysOff();tray.Visible=false;tray.Dispose();}
     void SetAvailable(bool on){
-        available=on;
+        available=on;thanks.Enabled=on;if(!on)thanks.ForeColor=Color.White;
         if(!on && mini)Mini(false);
         theatre.Enabled=audioButton.Enabled=miniButton.Enabled=on;
     }
@@ -102,7 +104,7 @@ partial class Desktop {
             Bounds=new Rectangle(area.Right-506,area.Bottom-380,490,364);
         }
         TopMost=on;
-        foreach(var b in new[]{brand,back,reload,discord,theatre})b.Visible=!on;
+        foreach(var b in new[]{brand,back,reload,discord,theatre,thanks})b.Visible=!on;
         miniButton.Text=on?"Return":"Mini";
         if(!on){MinimumSize=min;Bounds=original;WindowState=originalState;}
         Script("window.rtMini?.("+(on?"true":"false")+")");
@@ -114,6 +116,7 @@ partial class Desktop {
         EventData d;
         try{d=serializer.Deserialize<EventData>(msg);}catch(Exception){return;}
         if(d==null)return;
+        if(d.kind=="thanks"){thanks.ForeColor=d.active?Accent:Color.White;return;}
         if(d.kind=="split"){options.Width=Math.Max(20,Math.Min(52,d.ratio));options.Height=Math.Max(25,Math.Min(68,d.height));Save();return;}
         if(d.kind=="exit"){Mini(false);return;}
         if(d.kind=="mini"){Mini(!mini);return;}
@@ -124,6 +127,7 @@ partial class Desktop {
         path=d.available&&Valid(d.path)?d.path:"";
         channel=path!=""?Clean(d.channel):"";
         performer=live && channel!=""?Clean(d.performer):"";
+        portrait=performer!="" && Regex.IsMatch(d.portrait??"",@"\A/(media|av|avatar|avatars)/[a-zA-Z0-9_./-]{1,175}\z") && !d.portrait.Contains("..")?Home+d.portrait.Substring(1):"";
         if(path!="" && options.Resume && path!=options.Last){options.Last=path;Save();}
         theatre.Text=wide?"Exit theatre":"Theatre";theatre.ForeColor=wide?Accent:Color.White;
         audioButton.Text=d.audio?"Video":"Audio only";audioButton.ForeColor=d.audio?Accent:Color.White;
@@ -147,9 +151,10 @@ partial class Desktop {
         string state=options.Private?"Listening to music":channel.Length>0?"Watching "+channel:live?"Watching live music":wide?"Theatre mode":"Browsing";
         string detail=!options.Private && options.Artist && performer!=""?"Live · "+performer:"Remain Thankful";
         string url=options.Private || !Valid(path)?Home:new Uri(new Uri(Home),path).AbsoluteUri;
-        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 5";
+        Text=(mini?"Mini  ·  ":"")+(!options.Private && channel!=""?channel+"  —  ":"")+"Remain Thankful  ·  Preview 6";
         if(testing)Log(state+" "+detail+" "+url);
-        if(rpc!=null)rpc.Set(state,url,detail,since);
+        string image=options.Artist && options.Photo && !options.Private?portrait:"";
+        if(rpc!=null)rpc.Set(state,url,detail,since,image);
     }
     [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr h,int id,uint modifiers,uint vk);
     [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr h,int id);
@@ -164,6 +169,7 @@ partial class Desktop {
         }
     }
     protected override void WndProc(ref Message m){
+        if(FrameMessage(ref m))return;
         if(m.Msg==0x312 && registered){
             switch(m.WParam.ToInt32()){case 821:Mute();break;case 822:Restore();Mini(!mini);break;case 823:Restore();break;}
         }
@@ -185,7 +191,7 @@ partial class Desktop {
         combo.Items.AddRange(items);combo.SelectedIndex=index;page.Controls.Add(combo);return combo;
     }
     void Preferences(){
-        using(var dialog=new Form{Text="Settings  ·  Preview 5",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
+        using(var dialog=new Form{Text="Settings  ·  Preview 6",Icon=Icon,ClientSize=new Size(500,425),StartPosition=FormStartPosition.CenterParent,Font=new Font("Segoe UI",10),FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Font}){
             var tabs=new TabControl{Left=12,Top=12,Width=476,Height=350};
             dialog.Controls.Add(tabs);
             var watch=new TabPage("Player");var social=new TabPage("Discord & alerts");var system=new TabPage("Windows");
@@ -199,16 +205,21 @@ partial class Desktop {
             watch.Controls.Add(new Label{Left=18,Top=224,Width=425,Height=90,ForeColor=Color.DimGray,Text="Ctrl+T   Theatre      Ctrl+P   Mini player      Ctrl+M   Mute\nCtrl+D   Dim chat      Esc   Exit mini or theatre\n\nDrag the chat divider to resize. Double-click to reset."});
             var priv=Check(social,"Hide channel and performer on Discord",16,options.Private);
             var artist=Check(social,"Include the current performer when available",49,options.Artist);
-            artist.Enabled=!priv.Checked;priv.CheckedChanged+=delegate{artist.Enabled=!priv.Checked;};
-            social.Controls.Add(new Label{Left=18,Top=86,Width=425,Height=90,Text="The Discord toolbar button turns sharing on or off. With privacy on, Watch Now opens the homepage. Otherwise it links to the channel and shows time in that room."});
+            var photo=Check(social,"Show their profile picture when available",78,options.Photo);
+            artist.Enabled=!priv.Checked;photo.Enabled=artist.Enabled && artist.Checked;
+            priv.CheckedChanged+=delegate{artist.Enabled=!priv.Checked;photo.Enabled=artist.Enabled && artist.Checked;};
+            artist.CheckedChanged+=delegate{photo.Enabled=artist.Enabled && artist.Checked;};
+            social.Controls.Add(new Label{Left=18,Top=111,Width=425,Height=66,Text="Privacy mode hides names and pictures, and links to the homepage. Otherwise Watch Now opens the current room."});
             social.Controls.Add(new Label{Left=18,Top=178,Width=425,Height=30,Text="Live alerts for performers (comma-separated names)"});
             var names=new TextBox{Left=18,Top=210,Width=422,Text=options.Favorites,MaxLength=400};social.Controls.Add(names);
             social.Controls.Add(new Label{Left=18,Top=250,Width=425,Height=60,ForeColor=Color.DimGray,Text="Alerts use the live room list while the app is open. Leave blank to turn off. Windows notification settings apply."});
             var background=Check(system,"Minimize to the system tray",16,options.Tray);
             var startup=Check(system,"Open this copy when I sign in to Windows",49,File.Exists(StartupFile));
             var updates=Check(system,"Check GitHub for newer previews on launch",82,options.Updates);
-            var hotkeys=Check(system,"Enable global shortcuts",115,options.Hotkeys);
-            system.Controls.Add(new Label{Left=18,Top=151,Width=425,Height=65,Text="Ctrl+Alt+M   Mute     Ctrl+Alt+P   Mini player\nCtrl+Alt+R   Restore window",ForeColor=Color.DimGray});
+            var download=Check(system,"Download verified installers when available",113,options.Download);
+            download.Enabled=updates.Checked;updates.CheckedChanged+=delegate{download.Enabled=updates.Checked;};
+            var hotkeys=Check(system,"Enable global shortcuts",145,options.Hotkeys);
+            system.Controls.Add(new Label{Left=18,Top=177,Width=425,Height=45,Text="Ctrl+Alt+M   Mute     Ctrl+Alt+P   Mini player\nCtrl+Alt+R   Restore window",ForeColor=Color.DimGray});
             var update=new Button{Left=18,Top=225,Width=186,Height=36,Text="Check for updates"};
             update.Click+=delegate{CheckUpdates(true);};system.Controls.Add(update);
             var shortcut=new Button{Left=215,Top=225,Width=225,Height=36,Text="Create desktop shortcut"};
@@ -229,8 +240,8 @@ partial class Desktop {
             if(dialog.ShowDialog(this)!=DialogResult.OK)return;
             options.Theme=theme.SelectedIndex;options.Tint=tint.SelectedIndex;options.FontSize=11+font.SelectedIndex;
             options.Dim=dim.Checked;options.Resume=resume.Checked;options.Last=options.Resume && Valid(path)?path:"/";
-            options.Private=priv.Checked;options.Artist=artist.Checked;options.Favorites=names.Text.Trim();
-            options.Tray=background.Checked;options.Updates=updates.Checked;options.Hotkeys=hotkeys.Checked;
+            options.Private=priv.Checked;options.Artist=artist.Checked;options.Photo=photo.Checked;options.Favorites=names.Text.Trim();
+            options.Tray=background.Checked;options.Updates=updates.Checked;options.Download=updates.Checked && download.Checked;options.Hotkeys=hotkeys.Checked;
             try{if(startup.Checked)Shortcut(StartupFile);else if(File.Exists(StartupFile))File.Delete(StartupFile);}
             catch(Exception e){MessageBox.Show(this,e.Message);}
             Save();ApplyOptions();KeysOn();view.Focus();
@@ -242,28 +253,32 @@ partial class Desktop {
         if(checking)return;checking=true;
         try{
             using(var web=new WebClient()){
-                web.Headers["User-Agent"]="RemainThankfulDesktop/0.5.0";
+                web.Headers["User-Agent"]="RemainThankfulDesktop/0.6.0";
                 string result=await web.DownloadStringTaskAsync(new Uri("https://api.github.com/repos/teejksd/RemainThankful-Desktop/releases"));
                 if(IsDisposed)return;
                 var releases=serializer.Deserialize<Release[]>(result);
                 var tags=releases.Select(t=>t.tag_name).Where(t=>t!=null && Regex.IsMatch(t,@"^v\d{1,5}\.\d{1,5}\.\d{1,5}(-preview)?$")).OrderByDescending(t=>new Version(t.Substring(1).Split('-')[0]));
                 string tag=tags.FirstOrDefault();
                 if(tag==null)throw new InvalidDataException();
-                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,5,0)){
+                if(new Version(tag.Substring(1).Split('-')[0])>new Version(0,6,0)){
                     var assets=releases.First(t=>t.tag_name==tag).assets;
                     var setup=assets==null?null:assets.FirstOrDefault(a=>a.name=="RemainThankful-Setup-x64.exe");
                     if(setup==null || setup.digest==null || setup.size<1 || setup.size>50000000){
                         if(MessageBox.Show(this,"Version "+tag+" is available. Open GitHub?","Remain Thankful",MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(Releases+"/tag/"+tag);
                         return;
                     }
-                    if(MessageBox.Show(this,"Download "+tag+" from GitHub? The verified installer will open in File Explorer. Run it when ready to update.","Remain Thankful",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+                    if((manual || !options.Download) && MessageBox.Show(this,"Download "+tag+" from GitHub? You can install it after verification.","Remain Thankful",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
                     var bytes=await web.DownloadDataTaskAsync(new Uri(Releases+"/download/"+tag+"/"+setup.name));
                     using(var sha=System.Security.Cryptography.SHA256.Create()){
                         string hash="sha256:"+BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
                         if(bytes.LongLength!=setup.size || hash!=setup.digest){MessageBox.Show("Update verification failed. No installer was saved.");return;}
                     }
                     string dest=Path.Combine(Folder,"RemainThankful-Setup-"+tag+".exe");
-                    File.WriteAllBytes(dest,bytes);Process.Start("explorer.exe","/select,\""+dest+"\"");
+                    File.WriteAllBytes(dest,bytes);
+                    if(IsDisposed)return;
+                    if(MessageBox.Show(this,"The installer matches the published digest. Close the player and run the unsigned "+tag+" installer now? Choose No to show it in Explorer.","Update ready",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
+                        Process.Start(new ProcessStartInfo(dest){UseShellExecute=true});BeginInvoke(new Action(Close));
+                    }else Process.Start("explorer.exe","/select,\""+dest+"\"");
                 }else if(manual)MessageBox.Show(this,"No newer preview found.","Remain Thankful");
             }
         }catch(Exception){if(manual && !IsDisposed)MessageBox.Show(this,"Could not check GitHub. Please try again later.");}
@@ -272,6 +287,17 @@ partial class Desktop {
     async System.Threading.Tasks.Task RunChecks(CoreWebView2 c){
         if(!available){Log("No player");return;}
         Preferences();
+        ZoomFrame();await System.Threading.Tasks.Task.Delay(200);Log("maximized "+WindowState);
+        ZoomFrame();await System.Threading.Tasks.Task.Delay(200);Log("restored "+WindowState);
+        var frameBefore=Bounds;Full(true);await System.Threading.Tasks.Task.Delay(200);Log("fullscreen "+fullscreen+" "+header.Visible);
+        Full(false);await System.Threading.Tasks.Task.Delay(200);Log("bounds restored "+(frameBefore==Bounds));
+        using(var shot=new Bitmap(strip.Width,header.Height+strip.Height)){
+            header.DrawToBitmap(shot,new Rectangle(0,0,header.Width,header.Height));strip.DrawToBitmap(shot,new Rectangle(0,header.Height,strip.Width,strip.Height));shot.Save("toolbar.png");
+        }
+        thanks.PerformClick();await System.Threading.Tasks.Task.Delay(200);
+        Log("thanks "+await c.ExecuteScriptAsync("document.body.classList.contains('rtHelping')"));
+        Log("local thank check "+await c.ExecuteScriptAsync(@"(()=>{const fixture=document.createElement('div');fixture.innerHTML='<button class=likebtn aria-pressed=true aria-label=""Thank Example"">Thanked</button><span class=name>Example</span>';document.querySelector('#talk').append(fixture);window.rtSyncThanks();const marked=fixture.lastChild.classList.contains('rtNoted');fixture.remove();return marked})()"));
+        thanks.PerformClick();
         options.Dim=true;options.FontSize=18;options.Width=36;ApplyOptions();
         theatre.PerformClick();await System.Threading.Tasks.Task.Delay(300);
         Log(await c.ExecuteScriptAsync("JSON.stringify([document.body.className,player.offsetWidth,getComputedStyle(document.querySelector('.chat .log')).fontSize,rtDivider.offsetWidth])"));
@@ -292,6 +318,3 @@ partial class Desktop {
         options.Private=true;UpdateActivity();options.Private=false;UpdateActivity();options.Artist=false;options.Favorites="";
     }
 }
-
-
-

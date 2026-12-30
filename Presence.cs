@@ -9,18 +9,19 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 class Presence : IDisposable {
+    const string Logo="https://raw.githubusercontent.com/teejksd/RemainThankful-Desktop/a2885de07f291ec14e584251fd2ad0619b219626/icon.png";
     volatile bool stopped;
     volatile NamedPipeClientStream client;
     public class Activity {
-        public string State, Url, Details;
+        public string State, Url, Details, Photo;
         public long Start;
-        public Activity(string state,string url,string details,long start){State=state;Url=url;Details=details;Start=start;}
+        public Activity(string state,string url,string details,long start,string photo){Photo=photo;State=state;Url=url;Details=details;Start=start;}
     }
     public volatile Activity Current;
-    public void Set(string state,string url,string details,long start){
+    public void Set(string state,string url,string details,long start,string photo=""){
         var old=Current;
-        if(old==null || old.State!=state || old.Url!=url || old.Details!=details || old.Start!=start)
-           Current=new Activity(state,url,details,start);
+        if(old==null || old.State!=state || old.Url!=url || old.Details!=details || old.Start!=start || old.Photo!=photo)
+           Current=new Activity(state,url,details,start,photo);
     }
     public volatile string Status = "Connecting";
     readonly string id;
@@ -80,7 +81,7 @@ class Presence : IDisposable {
             if(ready && last!=Current && DateTime.UtcNow>=next) {
                 last=Current;
                 Send(w,1,new {cmd="SET_ACTIVITY",args=new {pid=Process.GetCurrentProcess().Id,
-                    activity=new {type=3,details=last.Details,state=last.State,buttons=new[]{new {label="Watch Now",url=last.Url}},assets=new {large_image="https://raw.githubusercontent.com/teejksd/RemainThankful-Desktop/a2885de07f291ec14e584251fd2ad0619b219626/icon.png",large_text="Remain Thankful"},timestamps=new {start=last.Start}}},nonce=Guid.NewGuid().ToString()});
+                    activity=new {type=3,details=last.Details,state=last.State,buttons=new[]{new {label="Watch Now",url=last.Url}},assets=last.Photo!=""?(object)new {large_image=last.Photo,large_text=last.Details,small_image=Logo,small_text="Remain Thankful"}:new {large_image=Logo,large_text="Remain Thankful"},timestamps=new {start=last.Start}}},nonce=Guid.NewGuid().ToString()});
                 next=DateTime.UtcNow.AddSeconds(5);
                 deadline=next.AddSeconds(10);
             }

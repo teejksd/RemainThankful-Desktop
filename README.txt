@@ -1,4 +1,4 @@
-Remain Thankful Desktop | Windows x64 | Preview 5
+Remain Thankful Desktop | Windows x64 | Preview 6
 
 Close older copies first. Run the per-user installer or extract the full portable
 ZIP and open RemainThankful.exe. Keep the DLLs beside the portable app.
@@ -13,6 +13,11 @@ Ctrl+P  Toggle the compact always-on-top player. Return restores the window.
 Ctrl+M  Mute or unmute. Shortcuts are paused while typing in chat.
 Esc     Leave mini or theatre mode. Full screen remains available in the player.
 
+Choose Thanks to highlight the Thank button on a profile card.
+Hover over a name, then click Thank yourself. Ctrl+Shift+Y focuses one
+available button without clicking it. Checkmarks are temporary and only
+reflect cards seen in the current room. Close Thanks to clear them.
+
 Audio only uses the website's sound-only quality setting. Choose Video to restore
 the previous picture quality. Media keys depend on the site's playback support.
 
@@ -26,13 +31,13 @@ and Ctrl+Alt+R brings the window back. Double-click the tray icon to restore.
 
 Discord sharing starts off. Click Discord in the toolbar to turn it on or off.
 Sharing can show the room, elapsed time, a Watch Now link, and optionally the
-performer. Private mode shows general activity and links to the homepage.
+performer and a matching profile picture when available. Private mode shows general activity and links to the homepage.
 Discord's own activity privacy settings also apply. The app uses a public
 application ID and the local Discord client. It does not send chat to Discord.
 
-Update checks use GitHub Releases, including previews. Downloads require your
-approval. The app compares the installer against the release's SHA-256 digest.
-Run the installer yourself to finish. No silent installation or automatic restart.
+Update checks use GitHub Releases, including previews. Automatic downloads are optional.
+The installer always requires approval. The app compares the installer against the release's SHA-256 digest.
+Choose whether to launch setup or open the installer folder.
 
 This unofficial player loads https://remainthankful.com/ and follows the site's
 account and age checks. See https://remainthankful.com/terms for site rules.

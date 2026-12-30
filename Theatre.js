@@ -95,8 +95,80 @@
     if($('.qualitybox'))button.click();
     sync()
  };
+ // Keep every thank under the site's own account controls and click handler.
+ let helping=false,roomPath=location.pathname;
+ const noted=new Set();
+ const tip=document.createElement('section');
+ tip.id='rtHelp';tip.hidden=true;
+ tip.innerHTML='<b>♥ Thanks</b><span>Hover over a name and choose Thank. Ctrl+Shift+Y focuses the button.</span><button type="button" class="btn small">Done</button>';
+ document.body.append(tip);
+ style.textContent+=`
+ #rtHelp:not([hidden]){position:fixed;left:14px;bottom:60px;z-index:100003;display:flex;align-items:center;gap:10px;max-width:min(425px,95vw);padding:10px 14px;background:var(--card);color:var(--ink);border:1px solid var(--edge);border-radius:8px;box-shadow:0 4px 16px #0004}
+ #rtHelp b{color:var(--link);white-space:nowrap}
+ body.rtHelping .likebtn[aria-pressed=false]:not([aria-disabled=true]){box-shadow:0 0 0 3px var(--rtColor)!important;font-weight:bold;padding:5px 10px}
+ body.rtHelping .likebtn[aria-pressed=true]{opacity:.75}
+ body.rtHelping .name.rtNoted::after{content:' ✓';color:var(--good);font-weight:700}
+ body.rtHelping :is(.facecard,#menu){z-index:100005!important}
+ body.rtHelping #talk .name:hover{text-decoration:underline}
+ `;
+ const simple=n=>n?.trim().replace(/^@/,'').toLowerCase();
+ function showNoted(){
+    if(!helping)return;
+    for(const button of document.querySelectorAll('.likebtn[aria-label^="Thank "][aria-pressed]')){
+       if(!button.getClientRects().length)continue;
+       const name=simple(button.getAttribute('aria-label').slice(6));
+       if(!name)continue;
+       if(button.getAttribute('aria-pressed')==='true')noted.add(name);else noted.delete(name)
+    }
+    for(const n of document.querySelectorAll('#talk .name,#nowName .name,#barName .name')){
+       n.classList.toggle('rtNoted',noted.has(simple(n.textContent)))
+    }
+ }
+ function help(enabled){
+    helping=enabled;tip.hidden=!enabled;
+    document.body.classList.toggle('rtHelping',enabled);
+    if(!enabled){
+       noted.clear();document.querySelectorAll('.rtNoted').forEach(n=>n.classList.remove('rtNoted'))
+    }else showNoted();
+    post({kind:'thanks',active:helping})
+ }
+ tip.querySelector('button').onclick=()=>help(false);
+ window.rtThanks=()=>help(!helping);window.rtSyncThanks=showNoted;
+ addEventListener('keydown',e=>{
+    if(!helping||!e.ctrlKey||!e.shiftKey||e.code!=='KeyY')return;
+    e.preventDefault();
+    const buttons=Array.from(document.querySelectorAll('.likebtn[aria-pressed="false"]:not([disabled]):not([aria-disabled="true"])'))
+      .filter(el=>el.getClientRects().length);
+    if(buttons.length===1)buttons[0].focus({preventScroll:true})
+ },true);
+ new MutationObserver(changes=>{
+    if(!helping)return;
+    if(changes.some(c=>c.attributeName==='aria-pressed'||c.addedNodes.length))showNoted()
+ }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']});
+ function artwork(performer){
+    if(!opts.Photo||!performer)return '';
+    const el=$('#nowName a.name,#barName a.name');
+    if(!el || simple(el.textContent)!==simple(performer))return '';
+    const av=el.who?.av;
+    if(typeof av!=='string' || !/^\/(media|avatar|avatars|av)\/[\w.\/-]+$/.test(av))return '';
+    return av
+ }
+ window.rtMedia=key=>{
+    if(room.hidden||!$('#ageGate')?.hidden||!$('#nowRow'))return;
+    if($('#nowRow').hidden)return;
+    const el=$('#video'),hold=$('#hold'),big=$('#bigPlay');
+    const stopped=big && !big.hidden || navigator.mediaSession?.playbackState==='paused';
+    if(key===46 && !stopped && !el?.paused || key===47 && stopped)return;
+    if(big&&!big.hidden && key!==47)big.click();
+    else if(hold&&!hold.hidden)hold.click();
+    else if(key===47 || (key===14 && !el?.paused))el?.pause();
+    else el?.play().catch(()=>{})
+ };
  function sync(){
     const available=!!room && !room.hidden && !player.hidden && !!player.getClientRects().length;
+    if(helping && (!available || mini || location.pathname!==roomPath))help(false);
+    roomPath=location.pathname;
+    if(helping)showNoted();
     if(!available)player.classList.remove('rtWide');
     const wide=player.classList.contains('rtWide');
     const allowed=available && $('#ageGate')?.hidden===true;
@@ -107,7 +179,7 @@
     const performer=live && selected && !document.querySelector('#nowName.hasexplicit,#barName.hasexplicit')?(link.querySelector('.islive:not(.hasexplicit) span')?.textContent.trim()||document.querySelector('#nowName a.name,#barName a.name')?.textContent.trim()||''):'';
     const names=opts.Favorites?Array.from(document.querySelectorAll('#rooms .roomlink .islive:not(.hasexplicit) span'),x=>x.textContent.trim()).slice(0,150):[];
     let audio=false;try{audio=localStorage.getItem('quality')==='sound'}catch{}
-    const data=JSON.stringify({kind:'room',available,wide,live,channel,performer,path:selected?location.pathname:'',names,audio});
+    const data=JSON.stringify({kind:'room',available,wide,live,channel,performer,portrait:artwork(performer),path:selected?location.pathname:'',names,audio});
     if(data!==old){chrome.webview.postMessage(data);old=data}
  }
  window.rtToggle=()=>{if(!mini){player.classList.toggle('rtWide');sync()}};
@@ -120,6 +192,7 @@
       if(e.code==='KeyP'||e.code==='KeyD')post({kind:e.code==='KeyP'?'mini':'dim'});
     }
     if(e.key==='Escape'&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){
+       if(helping){help(false);return}
        if(mini)post({kind:'exit'});else{player.classList.remove('rtWide');sync()}
     }
  },true);
@@ -128,5 +201,3 @@
  if(rooms)new MutationObserver(sync).observe(rooms,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-current']});
  setInterval(sync,1500);layout();sync();
 })();
-
-

@@ -6,8 +6,8 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.6.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.6.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
@@ -51,9 +51,9 @@ partial class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful   ·   Preview 5";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 6";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
-        ClientSize=new Size(1280,800);MinimumSize=new Size(820,530);
+        ClientSize=new Size(1280,800);MinimumSize=new Size(859,530);
         StartPosition=FormStartPosition.CenterScreen;
         if(test){Opacity=0;ShowInTaskbar=false;}
         strip.Dock=DockStyle.Top;strip.Height=38;strip.Padding=new Padding(8,4,8,4);strip.BackColor=BackColor;
@@ -63,7 +63,7 @@ partial class Desktop : Form {
         back=Add("‹  Back",62,DockStyle.Left,delegate{if(view.CanGoBack)view.GoBack();});
         brand=Add("⌂  Home",71,DockStyle.Left,delegate{view.Source=new Uri(Home);});
         brand.Font=new Font(Font,FontStyle.Bold);
-        SetupTools();
+        SetupTools();BuildHeader();
         theatre=Add("Theatre",90,DockStyle.Right,delegate{view.Focus();view.ExecuteScriptAsync("window.rtToggle?.()");});
         theatre.Enabled=false;
         discord=Add("Discord  ·  Off",154,DockStyle.Right,ToggleDiscord);
@@ -74,10 +74,10 @@ partial class Desktop : Form {
         Shown+=Init;
     }
     void ToggleDiscord(object sender,EventArgs e){
-        if(rpc!=null){rpc.Dispose();rpc=null;File.Delete(pref);return;}
-        string shared=options.Private?"a general listening status and homepage link":"your channel, time in this room, a Watch Now link"+(options.Artist?" and the performer":"");
+        if(rpc!=null){rpc.Dispose();rpc=null;File.Delete(pref);ApplyOptions();return;}
+        string shared=options.Private?"a general listening status and homepage link":"your channel, time in this room, a Watch Now link"+(options.Artist?(options.Photo?" and performer name and image":" and the performer"):"");
         if(MessageBox.Show(this,"Show Remain Thankful with "+shared+" on your Discord profile?\n\nClick Discord again to turn sharing off.","Enable Rich Presence?",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
-            File.WriteAllText(pref,"on");rpc=new Presence(AppId);UpdateActivity();
+            File.WriteAllText(pref,"on");rpc=new Presence(AppId);ApplyOptions();
         }
     }
     static bool Local(string s){Uri u;return Uri.TryCreate(s,UriKind.Absolute,out u)&&u.Scheme=="https"&&u.Host=="remainthankful.com"&&u.IsDefaultPort;}
@@ -86,11 +86,13 @@ partial class Desktop : Form {
         if(Uri.TryCreate(s,UriKind.Absolute,out u)&&u.Scheme=="https"&&MessageBox.Show(this,"Open "+u.Host+" in your browser?","External link",MessageBoxButtons.YesNo)==DialogResult.Yes)
             Process.Start(new ProcessStartInfo(u.AbsoluteUri){UseShellExecute=true});
     }
+    Rectangle beforeFull;
     void Full(bool on){
-        if(on==!strip.Visible)return;
-        if(on){previous=WindowState;WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.None;WindowState=FormWindowState.Maximized;}
-        else{FormBorderStyle=FormBorderStyle.Sizable;WindowState=previous;}
-        strip.Visible=!on;
+        if(on==fullscreen)return;
+        fullscreen=on;header.Visible=!on;
+        if(on){previous=WindowState;WindowState=FormWindowState.Normal;beforeFull=Bounds;FormBorderStyle=FormBorderStyle.None;WindowState=FormWindowState.Maximized;}
+        else{WindowState=FormWindowState.Normal;FormBorderStyle=FormBorderStyle.Sizable;Bounds=beforeFull;WindowState=previous;}
+        strip.Visible=!on;FrameSizing();
     }
     async void Init(object sender,EventArgs e){
         try{
@@ -100,7 +102,7 @@ partial class Desktop : Form {
             var c=view.CoreWebView2;
             if(testing)c.IsMuted=true;
             c.Settings.AreHostObjectsAllowed=false; c.Settings.AreBrowserAcceleratorKeysEnabled=false;
-            c.NavigationStarting+=(s,a)=>{if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}SetAvailable(false);wide=live=false;channel=performer=path="";UpdateActivity();};
+            c.NavigationStarting+=(s,a)=>{if(!Local(a.Uri)){a.Cancel=true;External(a.Uri);return;}SetAvailable(false);wide=live=false;channel=performer=path=portrait="";UpdateActivity();};
             c.NewWindowRequested+=(s,a)=>{a.Handled=true;External(a.Uri);};
             c.HistoryChanged+=delegate{back.Enabled=c.CanGoBack;};
             c.ContainsFullScreenElementChanged+=delegate{Full(c.ContainsFullScreenElement);};
@@ -113,7 +115,7 @@ partial class Desktop : Form {
             using(var r=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Theatre.js")))js=r.ReadToEnd();
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful   ·   Preview 5";
+                Text="Remain Thankful   ·   Preview 6";
                 await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);
@@ -136,7 +138,3 @@ partial class Desktop : Form {
     [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetProcessDPIAware();
     [STAThread]static void Main(string[] args){SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Desktop(args.Length==1&&args[0]=="--test"));}
 }
-
-
-
-
