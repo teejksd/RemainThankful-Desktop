@@ -1,8 +1,8 @@
 [Setup]
 AppId=RemainThankfulDesktop
 AppName=Remain Thankful Desktop
-AppVersion=0.12.0
-AppVerName=Remain Thankful Desktop Preview 12
+AppVersion=0.13.0
+AppVerName=Remain Thankful Desktop Preview 13
 AppPublisher=Remain Thankful Desktop project
 AppSupportURL=https://github.com/teejksd/RemainThankful-Desktop/issues
 DefaultDirName={localappdata}\Programs\RemainThankfulDesktop

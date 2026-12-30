@@ -4,15 +4,15 @@ Home opens a searchable room directory unless you have enabled reopening the las
 
 <img src="icon.png" width="100" alt="Remain Thankful">
 
-**[Download Preview 12 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.12.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
+**[Download Preview 13 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.13.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
 
 Choose the installer for Start menu integration, or extract the entire portable ZIP and open **RemainThankful.exe**. Close previous versions first. Windows Authenticode signing is not included. The built-in updater checks a separate publisher signature.
 
-**Upgrading from Preview 8 or earlier?** Install Preview 12 manually once. It fixes the GitHub TLS connection used by the updater.
+**Upgrading from Preview 8 or earlier?** Install Preview 13 manually once. It fixes the GitHub TLS connection used by the updater.
 
 ![Handwritten logo reveal](Logo-startup.gif)
 
-![Preview 12 toolbar](Toolbar.png)
+![Preview 13 toolbar](Toolbar.png)
 
 ## Watch and listen
 
@@ -56,4 +56,4 @@ Windows 10 or 11 x64, internet, .NET Framework 4.8 and [Microsoft Edge WebView2 
 
 This is an unofficial desktop player for [Remain Thankful](https://remainthankful.com/). The site's [terms](https://remainthankful.com/terms) apply.
 
-Preview 12 adds Games to the toolbar. Try Star rush, Rush hour, Brick storm or Neon dash with the mouse, arrow keys or on-screen buttons. P pauses arcade games. Six quick puzzle and reaction games are also included. Home and Open DAW appear first. Hover over a supported live room for about half a second to preview, or use Preview to start manually. Hover previews make a muted guest connection and stop when you leave the card. Room artwork supplies the background colors when available.
+Home and Open DAW appear first. Hover over a supported live room for about half a second to preview, or use Preview to start manually. Hover previews make a muted guest connection and stop when you leave the card. Room artwork supplies the background colors when available.
