@@ -71,11 +71,10 @@ class Presence : IDisposable {
             if(ready && last!=State && DateTime.UtcNow>=next) {
                 last=State;
                 Send(w,1,new {cmd="SET_ACTIVITY",args=new {pid=Process.GetCurrentProcess().Id,
-                    activity=new {type=3,details="Remain Thankful",state=last,assets=new {large_image="https://remainthankful.com/logo-bar.png",large_text="Remain Thankful"},timestamps=new {start=start}}},nonce=Guid.NewGuid().ToString()});
+                    activity=new {type=3,details="Remain Thankful",state=last,assets=new {large_image="https://raw.githubusercontent.com/teejksd/RemainThankful-Desktop/a2885de07f291ec14e584251fd2ad0619b219626/icon.png",large_text="Remain Thankful"},timestamps=new {start=start}}},nonce=Guid.NewGuid().ToString()});
                 next=DateTime.UtcNow.AddSeconds(5);
                 deadline=next.AddSeconds(10);
             }
         }
     }
 }
-

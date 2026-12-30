@@ -1,4 +1,4 @@
-Remain Thankful | Windows x64 | Preview 3
+Remain Thankful | Windows x64 | Preview 4
 
 Extract the entire folder before opening RemainThankful.exe. Keep the DLLs beside it.
 Requires internet, .NET Framework 4.8 and Microsoft Edge WebView2 Runtime.
@@ -19,5 +19,3 @@ See https://remainthankful.com/terms for site rules and parental permission requ
 Local browser data and sharing preferences are in %LOCALAPPDATA%\RemainThankfulDesktop.
 Close the app before removing this folder to reset local settings and sessions.
 This preview is unsigned.
-
-
