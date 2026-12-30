@@ -1,8 +1,8 @@
 [Setup]
 AppId=RemainThankfulDesktop
 AppName=Remain Thankful Desktop
-AppVersion=0.6.0
-AppVerName=Remain Thankful Desktop Preview 6
+AppVersion=0.7.0
+AppVerName=Remain Thankful Desktop Preview 7
 AppPublisher=Remain Thankful Desktop project
 AppSupportURL=https://github.com/teejksd/RemainThankful-Desktop/issues
 DefaultDirName={localappdata}\Programs\RemainThankfulDesktop
@@ -21,6 +21,9 @@ Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
+
+[Registry]
+Root: HKCU; Subkey: "Software\RemainThankfulDesktop"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 [Tasks]
 Name: "desktop"; Description: "Create a desktop shortcut"; Flags: unchecked

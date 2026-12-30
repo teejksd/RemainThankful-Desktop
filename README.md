@@ -4,11 +4,11 @@ Use RemainThankful on desktop.
 
 <img src="icon.png" width="100" alt="Remain Thankful">
 
-**[Download Preview 6 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.6.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
+**[Download Preview 7 for Windows x64](https://github.com/teejksd/RemainThankful-Desktop/releases/tag/v0.7.0-preview)** · [All releases](https://github.com/teejksd/RemainThankful-Desktop/releases)
 
 Choose the installer for Start menu integration, or extract the entire portable ZIP and open **RemainThankful.exe**. Close previous versions first. Both builds are unsigned.
 
-![Preview 6 toolbar](Toolbar.png)
+![Preview 7 toolbar](Toolbar.png)
 
 ## Watch and listen
 
@@ -31,7 +31,7 @@ Choose the installer for Start menu integration, or extract the entire portable 
 - Enable **Discord** to share the current channel, time in the room and a Watch Now button. Performer names and available profile pictures are optional. Privacy mode hides names and pictures and links to the homepage.
 - Add comma-separated performer names in **Settings → Discord & alerts**. Windows alerts depend on the live room list and only work while the app is running.
 - Enable optional global shortcuts for mute (Ctrl+Alt+M), mini player (Ctrl+Alt+P) and restore (Ctrl+Alt+R).
-- Check for updates in **Settings → Windows**. The app verifies downloaded installers against GitHub's published SHA-256 digest. You can opt into automatic downloads. Installation requires confirmation.
+- Installed copies check GitHub at launch and automatically download newer installers by default. Portable copies keep their opt-in settings. Change either option in **Settings → Windows**. The app verifies the SHA-256 digest and asks before running setup.
 
 ![Discord privacy and notifications](DiscordSettings.png)
 

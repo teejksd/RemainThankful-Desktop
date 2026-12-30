@@ -1,4 +1,4 @@
-Remain Thankful Desktop | Windows x64 | Preview 6
+Remain Thankful Desktop | Windows x64 | Preview 7
 
 Close older copies first. Run the per-user installer or extract the full portable
 ZIP and open RemainThankful.exe. Keep the DLLs beside the portable app.
@@ -35,7 +35,9 @@ performer and a matching profile picture when available. Private mode shows gene
 Discord's own activity privacy settings also apply. The app uses a public
 application ID and the local Discord client. It does not send chat to Discord.
 
-Update checks use GitHub Releases, including previews. Automatic downloads are optional.
+Installed copies check GitHub Releases at launch and automatically download new
+installers, including previews. Portable copies default to manual updates.
+Settings > Windows remembers your choices separately for each type of copy.
 The installer always requires approval. The app compares the installer against the release's SHA-256 digest.
 Choose whether to launch setup or open the installer folder.
 

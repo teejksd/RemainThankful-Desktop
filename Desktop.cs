@@ -6,8 +6,8 @@ using System.Diagnostics;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Web.WebView2.Core;
 
-[assembly: System.Reflection.AssemblyVersion("0.6.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.6.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Remain Thankful Desktop")]
 class SiteButton : Button {
     protected override void OnPaint(PaintEventArgs e){
@@ -51,7 +51,7 @@ partial class Desktop : Form {
     }
     Desktop(bool test) {
         testing=test; AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        Text="Remain Thankful   ·   Preview 6";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="Remain Thankful   ·   Preview 7";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Tahoma",9);BackColor=Color.FromArgb(45,51,56);
         ClientSize=new Size(1280,800);MinimumSize=new Size(859,530);
         StartPosition=FormStartPosition.CenterScreen;
@@ -115,7 +115,7 @@ partial class Desktop : Form {
             using(var r=new StreamReader(typeof(Desktop).Assembly.GetManifestResourceStream("Theatre.js")))js=r.ReadToEnd();
             c.NavigationCompleted+=async(s,a)=>{
                 if(!a.IsSuccess){Text="Remain Thankful — "+a.WebErrorStatus+" · Click Reload";if(testing)Log(Text);return;}
-                Text="Remain Thankful   ·   Preview 6";
+                Text="Remain Thankful   ·   Preview 7";
                 await c.ExecuteScriptAsync(js);ApplyOptions();
                 if(testing){
                     await System.Threading.Tasks.Task.Delay(3500);
@@ -131,7 +131,7 @@ partial class Desktop : Form {
             };
             if(!testing&&File.Exists(pref)){rpc=new Presence(AppId);UpdateActivity();}
             c.Navigate(options.Resume && Valid(options.Last)?new Uri(new Uri(Home),options.Last).AbsoluteUri:Home);
-            if(!testing && options.Updates)CheckUpdates(false);
+            if(!testing && AutoCheck)CheckUpdates(false);
         }catch(Exception ex){if(testing)Log(ex.ToString());else MessageBox.Show("Could not start the player. Check Microsoft Edge WebView2 Runtime.\n"+ex.Message);Close();}
     }
     void Log(string msg){File.AppendAllText("test.log",msg+Environment.NewLine);}
